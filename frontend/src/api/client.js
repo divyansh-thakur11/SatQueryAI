@@ -1,0 +1,72 @@
+/**
+ * client.js — API communication layer.
+ *
+ * All fetch calls live here. React components call these functions and
+ * never access `fetch` directly. This makes it trivial to swap the base
+ * URL, add auth headers, or mock responses in tests.
+ */
+
+// In dev, the Vite proxy forwards /api and /health to localhost:8000.
+// In production, set VITE_API_URL to the backend's base URL.
+const BASE_URL = import.meta.env.VITE_API_URL || "";
+
+/**
+ * Upload an image file to the backend.
+ * @param {File} file
+ * @returns {Promise<{image_id: string, filename: string, url: string, size_bytes: number}>}
+ */
+export async function uploadImage(file) {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const res = await fetch(`${BASE_URL}/api/upload`, {
+    method: "POST",
+    body: formData,
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: "Upload failed" }));
+    throw new Error(err.detail || `Upload failed (HTTP ${res.status})`);
+  }
+
+  return res.json();
+}
+
+/**
+ * Send a natural-language query about an uploaded image.
+ * @param {string} imageId
+ * @param {string} query
+ * @returns {Promise<{answer: string, query_type: string, confidence: null|number, detections: any[], metadata: object}>}
+ */
+export async function queryImage(imageId, query) {
+  const res = await fetch(`${BASE_URL}/api/query`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ image_id: imageId, query }),
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: "Query failed" }));
+    throw new Error(err.detail || `Query failed (HTTP ${res.status})`);
+  }
+
+  return res.json();
+}
+
+/**
+ * Construct the URL to display an uploaded image.
+ * @param {string} imageId
+ * @returns {string}
+ */
+export function imageUrl(imageId) {
+  return `${BASE_URL}/api/images/${imageId}`;
+}
+
+/**
+ * Check backend health.
+ * @returns {Promise<{status: string, provider: string}>}
+ */
+export async function checkHealth() {
+  const res = await fetch(`${BASE_URL}/health`);
+  return res.json();
+}

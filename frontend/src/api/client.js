@@ -38,11 +38,26 @@ export async function uploadImage(file) {
  * @param {string} query
  * @returns {Promise<{answer: string, query_type: string, confidence: null|number, detections: any[], metadata: object}>}
  */
-export async function queryImage(imageId, query) {
+export async function queryImage(input, query) {
+  let bodyPayload = {};
+  if (typeof input === "string") {
+    bodyPayload = { image_id: input, query };
+  } else if (Array.isArray(input)) {
+    bodyPayload = { image_ids: input, query };
+  } else if (input && typeof input === "object") {
+    if (input.image_ids && input.image_ids.length > 0) {
+      bodyPayload = { image_ids: input.image_ids, input_type: input.input_type || "BI_TEMPORAL", query };
+    } else if (input.image_id) {
+      bodyPayload = { image_id: input.image_id, query };
+    } else {
+      bodyPayload = { ...input, query };
+    }
+  }
+
   const res = await fetch(`${BASE_URL}/api/query`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ image_id: imageId, query }),
+    body: JSON.stringify(bodyPayload),
   });
 
   if (!res.ok) {

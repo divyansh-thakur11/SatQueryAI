@@ -1,0 +1,308 @@
+"""
+change_detection_specialist.py — ChangeDetectionSpecialist for SatQuery AI Phase 2B-2.
+
+Implements the Specialist ABC and routes bi-temporal change detection queries to
+the ChangeFormerV6 LEVIR-CD pretrained model via the ChangeFormerAdapter.
+
+Design principles
+-----------------
+- Follows the Specialist ABC exactly — no new abstract methods or properties.
+- Accepts exactly 2 assets (before / after) via InputType.BI_TEMPORAL.
+- Does NOT fabricate confidence; confidence is explicitly None with a documented reason.
+- On runtime unavailability or checkpoint absence, returns a clean SpecialistOutput
+  with a clear error message instead of raising — allowing AgentController to log
+  the failure gracefully without crashing the pipeline.
+- All geospatial claims are suppressed unless valid calibrated metadata exists.
+  'changed_pixels %' refers to model-output pixels only, not real-world area.
+"""
+from __future__ import annotations
+
+import logging
+import time
+from pathlib import Path
+from typing import Any, Dict, Optional, Set, Tuple
+
+from models.assets import InputBundle, Modality
+from models.execution import SpecialistOutput
+from models.tasks import TaskType
+from services.specialist_base import Specialist
+from services.changeformer_adapter import (
+    ChangeFormerAdapter,
+    ChangeFormerResult,
+    ChangeFormerRuntimeUnavailable,
+    ChangeFormerCheckpointNotFound,
+    ChangeFormerDimensionError,
+    ChangeFormerInferenceError,
+)
+
+logger = logging.getLogger(__name__)
+
+# ── Model identifier constants ────────────────────────────────────────────────
+_MODEL_NAME    = "ChangeFormerV6"
+_MODEL_VERSION = "ChangeFormerV6-LEVIR-CD-pretrained"
+_SPECIALIST_NAME = "changeformer_v6"
+
+
+class ChangeDetectionSpecialist(Specialist):
+    """
+    Specialist that performs real binary change detection using ChangeFormerV6.
+
+    Input
+    -----
+    Exactly two temporal images (InputType.BI_TEMPORAL):
+    - assets[0] = 'before' image
+    - assets[1] = 'after' image
+
+    Output
+    ------
+    SpecialistOutput with:
+    - answer: grounded natural-language sentence based ONLY on actual model statistics.
+    - masks: list containing the binary change mask PNG reference.
+    - spatial_evidence: detailed statistics and model metadata.
+    - confidence: None (explicitly uncalibrated — model outputs argmax, not probability).
+    - model_info: includes calibrated_confidence=False to document this explicitly.
+    """
+
+    def __init__(self, adapter: Optional[ChangeFormerAdapter] = None) -> None:
+        self._adapter = adapter or ChangeFormerAdapter()
+
+    # ── Specialist ABC properties ──────────────────────────────────────────────
+
+    @property
+    def name(self) -> str:
+        return _SPECIALIST_NAME
+
+    @property
+    def version(self) -> str:
+        return _MODEL_VERSION
+
+    @property
+    def supported_tasks(self) -> Set[TaskType]:
+        return {TaskType.CHANGE_DETECTION}
+
+    @property
+    def supported_modalities(self) -> Set[Modality]:
+        # Accepts optical, multispectral, and untagged (UNKNOWN) imagery.
+        # SAR is NOT listed — the model was trained on optical LEVIR-CD imagery.
+        return {Modality.OPTICAL, Modality.MULTISPECTRAL, Modality.UNKNOWN}
+
+    @property
+    def required_input_count(self) -> Tuple[int, int]:
+        return (2, 2)
+
+    @property
+    def output_type(self) -> str:
+        return "mask"
+
+    # ── Specialist execution ───────────────────────────────────────────────────
+
+    async def execute(
+        self,
+        bundle: InputBundle,
+        query: str,
+        task: TaskType,
+        context: Optional[Dict[str, Any]] = None,
+    ) -> SpecialistOutput:
+        """
+        Run ChangeFormerV6 inference on the bi-temporal image pair.
+
+        Never raises — errors are captured into SpecialistOutput.answer
+        so the AgentController can handle them gracefully.
+        """
+        exec_start = time.perf_counter()
+
+        # ── 1. Input sanity check ────────────────────────────────────────────
+        if len(bundle.assets) != 2:
+            return self._error_output(
+                f"ChangeDetectionSpecialist requires exactly 2 images (before + after), "
+                f"but received {len(bundle.assets)}.",
+                "INPUT_COUNT_ERROR",
+            )
+
+        before_asset = bundle.assets[0]
+        after_asset  = bundle.assets[1]
+
+        before_path = before_asset.file_path
+        after_path  = after_asset.file_path
+
+        if not before_path.exists():
+            return self._error_output(
+                f"'Before' image not found on disk: {before_path}",
+                "FILE_NOT_FOUND",
+            )
+        if not after_path.exists():
+            return self._error_output(
+                f"'After' image not found on disk: {after_path}",
+                "FILE_NOT_FOUND",
+            )
+
+        # ── 2. Invoke adapter ────────────────────────────────────────────────
+        try:
+            result: ChangeFormerResult = self._adapter.run_inference(
+                before_path=before_path,
+                after_path=after_path,
+            )
+        except ChangeFormerRuntimeUnavailable as exc:
+            logger.warning("ChangeFormer runtime unavailable: %s", exc)
+            return self._unavailable_output(str(exc))
+
+        except ChangeFormerCheckpointNotFound as exc:
+            logger.error("ChangeFormer checkpoint not found: %s", exc)
+            return self._error_output(
+                f"ChangeFormer model checkpoint not found. "
+                f"Please verify CHANGEFORMER_WSL_CHECKPOINT_DIR and "
+                f"CHANGEFORMER_CHECKPOINT_NAME in your .env. Detail: {exc}",
+                "CHECKPOINT_NOT_FOUND",
+            )
+
+        except ChangeFormerDimensionError as exc:
+            logger.error("ChangeFormer dimension error: %s", exc)
+            return self._error_output(str(exc), "DIMENSION_ERROR")
+
+        except ChangeFormerInferenceError as exc:
+            logger.error("ChangeFormer inference failed: %s", exc)
+            return self._error_output(
+                f"ChangeFormer inference failed. Detail: {exc}",
+                "INFERENCE_ERROR",
+            )
+
+        except Exception as exc:
+            logger.exception("Unexpected error during ChangeFormer inference")
+            return self._error_output(
+                f"Unexpected error during change detection: {exc}",
+                "UNKNOWN_ERROR",
+            )
+
+        # ── 3. Build grounded natural-language answer ────────────────────────
+        # Answer is based STRICTLY on what the model computed.
+        # We do NOT claim to know what the detected changes represent.
+        pct   = result.changed_pct
+        n_chg = result.changed_pixels
+        n_tot = result.total_pixels
+
+        answer = (
+            f"ChangeFormerV6 detected changes in approximately {pct:.2f}% of the "
+            f"analyzed image area ({n_chg:,} of {n_tot:,} pixels in the "
+            f"{result.img_size}×{result.img_size} model input). "
+            f"The binary change mask has been saved and is available as visual evidence. "
+            f"Note: pixel percentages refer to the model's {result.img_size}px input resolution, "
+            f"not real-world area (no calibrated geospatial resolution is available)."
+        )
+
+        total_elapsed_ms = (time.perf_counter() - exec_start) * 1000.0
+
+        # ── 4. Build SpecialistOutput ─────────────────────────────────────────
+        masks = [
+            {
+                "type": "binary_change_mask",
+                "path": str(result.mask_path),
+                "url": f"/api/outputs/{result.mask_path.name}",
+                "format": "PNG",
+                "representation": "pixel_value_255=changed, pixel_value_0=unchanged",
+                "model_input_size": f"{result.img_size}x{result.img_size}",
+                "note": (
+                    "Mask is at model input resolution. "
+                    "Real-world spatial coverage requires calibrated GSD metadata."
+                ),
+            }
+        ]
+
+        spatial_evidence = {
+            "task": "CHANGE_DETECTION",
+            "changed_pixels": n_chg,
+            "total_pixels": n_tot,
+            "changed_pct": pct,
+            "mask_path": str(result.mask_path),
+            "model_img_size": result.img_size,
+            "preprocessing": {
+                "resize": f"{result.img_size}x{result.img_size}",
+                "normalization": "ImageNet (mean=[0.485,0.456,0.406] std=[0.229,0.224,0.225])",
+                "source": "CDDataset(is_train=False) transforms — identical to validated LEVIR pipeline",
+            },
+            "geospatial_area_estimate": None,
+            "geospatial_area_note": (
+                "Area in m² / ha is NOT computed. No calibrated GSD is available "
+                "for the uploaded images."
+            ),
+        }
+
+        return SpecialistOutput(
+            answer=answer,
+            confidence=None,  # explicitly uncalibrated — argmax output, not probability
+            detections=[],
+            masks=masks,
+            bounding_boxes=[],
+            classifications=[],
+            spatial_evidence=spatial_evidence,
+            metadata={
+                "task_type": task.value,
+                "before_asset": before_asset.asset_id,
+                "after_asset": after_asset.asset_id,
+                "inference_duration_ms": result.inference_duration_ms,
+                "total_specialist_duration_ms": round(total_elapsed_ms, 2),
+            },
+            model_info={
+                "name": _MODEL_NAME,
+                "version": _MODEL_VERSION,
+                "checkpoint_name": result.checkpoint_name,
+                "checkpoint_dir": result.checkpoint_dir,
+                "embed_dim": result.embed_dim,
+                "img_size": result.img_size,
+                "dataset_pretrained_on": "LEVIR-CD",
+                "calibrated_confidence": False,
+                "confidence_note": (
+                    "ChangeFormerV6 is evaluated via argmax prediction. "
+                    "Raw class probabilities are not exposed by the standard inference API. "
+                    "Confidence score is therefore unavailable/uncalibrated."
+                ),
+                "runtime": self._adapter._settings.changeformer_runtime,
+            },
+        )
+
+    # ── Private helpers ────────────────────────────────────────────────────────
+
+    @staticmethod
+    def _error_output(message: str, error_code: str) -> SpecialistOutput:
+        """Return a structured failure output — never raises."""
+        return SpecialistOutput(
+            answer=f"Change detection could not be completed. {message}",
+            confidence=None,
+            detections=[],
+            masks=[],
+            bounding_boxes=[],
+            classifications=[],
+            spatial_evidence=None,
+            metadata={"error_code": error_code, "error_detail": message},
+            model_info={
+                "name": _MODEL_NAME,
+                "version": _MODEL_VERSION,
+                "calibrated_confidence": False,
+                "status": "failed",
+                "error_code": error_code,
+            },
+        )
+
+    @staticmethod
+    def _unavailable_output(detail: str) -> SpecialistOutput:
+        """Return a clean 'runtime unavailable' output."""
+        return SpecialistOutput(
+            answer=(
+                "The ChangeFormer change detection model is currently unavailable. "
+                "Please verify the runtime configuration "
+                "(CHANGEFORMER_RUNTIME, CHANGEFORMER_WSL_PYTHON, etc.) in your .env file."
+            ),
+            confidence=None,
+            detections=[],
+            masks=[],
+            bounding_boxes=[],
+            classifications=[],
+            spatial_evidence=None,
+            metadata={"error_code": "RUNTIME_UNAVAILABLE", "error_detail": detail},
+            model_info={
+                "name": _MODEL_NAME,
+                "version": _MODEL_VERSION,
+                "calibrated_confidence": False,
+                "status": "unavailable",
+                "error_code": "RUNTIME_UNAVAILABLE",
+            },
+        )

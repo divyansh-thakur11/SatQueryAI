@@ -3,14 +3,14 @@
  */
 
 const EXAMPLES = [
+  { emoji: "🛰️", text: "Show me the changed areas between these two images." },
+  { emoji: "🏗️", text: "Detect building changes between these temporal images." },
   { emoji: "🌍", text: "Describe this area" },
-  { emoji: "🏗️", text: "What objects are visible?" },
   { emoji: "🏙️", text: "Is this area urban or rural?" },
   { emoji: "🌾", text: "What land-use patterns can you identify?" },
   { emoji: "🌲", text: "What vegetation types are present?" },
   { emoji: "🛣️", text: "Describe the road network" },
   { emoji: "💧", text: "Are there any water bodies visible?" },
-  { emoji: "📊", text: "Classify the land cover" },
 ];
 
 /**

@@ -111,3 +111,21 @@ async def get_image(image_id: str) -> FileResponse:
             detail=f"No image found with id '{image_id}'.",
         )
     return FileResponse(path=str(matches[0]))
+
+
+@router.get(
+    "/outputs/{filename}",
+    summary="Retrieve a generated output file (e.g. change mask) by filename",
+    response_class=FileResponse,
+)
+async def get_output_file(filename: str) -> FileResponse:
+    """Serve a generated output file (such as a change detection mask) by filename."""
+    out_dir = settings.changeformer_output_path.resolve()
+    target = (out_dir / filename).resolve()
+    if not target.is_file() or target.parent != out_dir:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Output file '{filename}' not found.",
+        )
+    return FileResponse(path=str(target), media_type="image/png")
+

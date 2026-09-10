@@ -1,13 +1,14 @@
 """
 schemas.py — Pydantic models for all API request/response bodies.
 
-Centralising schemas here keeps the rest of the codebase clean and makes
-it easy to evolve the API contract in one place.
+Extended for Phase 2A backward-compatible multi-asset queries.
+image_id and image_ids serve as API ingress compatibility fields that are
+immediately normalized into canonical InputBundle objects by the application layer.
 """
 from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 # ── Upload ──────────────────────────────────────────────────────────────────
@@ -23,16 +24,35 @@ class UploadResponse(BaseModel):
 # ── Query ────────────────────────────────────────────────────────────────────
 
 class QueryRequest(BaseModel):
-    image_id: str = Field(..., description="ID returned by /api/upload")
-    query: str = Field(..., min_length=1, max_length=2000, description="Natural-language question about the image")
+    # Backward compatibility: existing frontend sends `image_id`
+    image_id: Optional[str] = Field(None, description="Single image ID (legacy compatibility)")
+    # Future/multi-image: send list of image IDs (e.g. bi-temporal pair, cross-modal pair)
+    image_ids: Optional[List[str]] = Field(None, description="List of image IDs for multi-asset queries")
+    input_type: Optional[str] = Field(None, description="Input configuration: SINGLE, BI_TEMPORAL, CROSS_MODAL")
+    query: str = Field(..., min_length=1, max_length=2000, description="Natural-language question about the image(s)")
+    asset_metadata: Optional[Dict[str, Any]] = Field(default_factory=dict, description="Optional metadata per asset (modalities, timestamps)")
+
+    @model_validator(mode="before")
+    @classmethod
+    def check_at_least_one_id(cls, data: Any) -> Any:
+        if isinstance(data, dict):
+            img_id = data.get("image_id")
+            img_ids = data.get("image_ids")
+            if not img_id and not img_ids:
+                raise ValueError("Either 'image_id' or 'image_ids' must be provided.")
+            # Normalize single image_id into image_ids if image_ids not given
+            if img_id and not img_ids:
+                data["image_ids"] = [img_id]
+        return data
 
 
 class QueryResponse(BaseModel):
     answer: str = Field(..., description="Model's natural-language answer")
-    query_type: str = Field(..., description="Classified query category")
+    query_type: str = Field(..., description="Classified query / task category")
     confidence: Optional[float] = Field(None, description="Confidence score (null when unavailable)")
-    detections: List[Any] = Field(default_factory=list, description="Object detections (reserved for future use)")
-    metadata: Dict[str, Any] = Field(default_factory=dict, description="Extra metadata from the model")
+    detections: List[Any] = Field(default_factory=list, description="Object detections (null/empty when unavailable)")
+    metadata: Dict[str, Any] = Field(default_factory=dict, description="Extra metadata and execution trace")
+    execution_trace: Optional[Dict[str, Any]] = Field(None, description="Auditable execution trace for ISRO compliance")
 
 
 # ── Error ────────────────────────────────────────────────────────────────────

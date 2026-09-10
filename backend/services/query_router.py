@@ -1,21 +1,25 @@
 """
-query_router.py — Intent classification for incoming natural-language queries.
+query_router.py — Intent classification and task planning for remote sensing.
 
-The router classifies each query into a semantic category so that, in the
-future, specialised models can be dispatched per category (e.g. a dedicated
-object-detection model for 'object_question' or a change-detection model
-for 'change_detection').
+Preserves the existing QueryType enum and QueryRouter for 100% backward compatibility,
+while adding the formal TaskPlanner that evaluates BOTH input configuration
+(bundle type, asset modalities) and natural-language query intent.
 
-For the MVP, the classification is rule-based keyword matching.  Replace or
-augment with an ML classifier later without changing the interface.
+Phase 2B-2: Extended _CHANGE_MAP_KEYWORDS to route explicit change-detection queries
+to TaskType.CHANGE_DETECTION (handled by ChangeDetectionSpecialist).
 """
 from __future__ import annotations
 
 import re
 from enum import Enum
+from typing import List, Tuple
+
+from models.assets import InputBundle, InputType, Modality
+from models.tasks import TaskType
 
 
 class QueryType(str, Enum):
+    """Legacy query classification categories (preserved for backward compatibility)."""
     DESCRIPTION = "description"
     OBJECT_QUESTION = "object_question"
     COUNT = "count"
@@ -24,11 +28,11 @@ class QueryType(str, Enum):
     GENERAL_QUESTION = "general_question"
 
 
-# Keyword patterns mapped to query types (order matters — first match wins)
-_PATTERNS: list[tuple[QueryType, list[str]]] = [
+# Keyword patterns mapped to legacy query types (order matters — first match wins)
+_PATTERNS: List[Tuple[QueryType, List[str]]] = [
     (
         QueryType.CHANGE_DETECTION,
-        ["change", "before", "after", "differ", "difference", "temporal", "compare"],
+        ["change", "changes", "changed", "changing", "before", "after", "differ", "difference", "differences", "temporal", "compare", "comparison"],
     ),
     (
         QueryType.COUNT,
@@ -53,11 +57,7 @@ _PATTERNS: list[tuple[QueryType, list[str]]] = [
 
 
 def classify_query(query: str) -> QueryType:
-    """
-    Return the most likely QueryType for the given natural-language query.
-
-    Falls back to GENERAL_QUESTION when no keyword pattern matches.
-    """
+    """Return the most likely QueryType for the given natural-language query."""
     normalised = query.lower()
 
     for query_type, keywords in _PATTERNS:
@@ -69,14 +69,125 @@ def classify_query(query: str) -> QueryType:
 
 
 class QueryRouter:
-    """
-    Thin routing layer.
-
-    Currently only classifies queries.  In a later iteration this class will
-    select and invoke the appropriate specialised model or agent based on
-    the classified type.
-    """
+    """Legacy router class preserved for backward compatibility."""
 
     def route(self, query: str) -> QueryType:
         """Classify the query and return its type."""
         return classify_query(query)
+
+
+# Specific keywords for grounding and optical-sar intent
+_GROUNDING_KEYWORDS = ["where is", "where are", "locate", "bounding box", "bbox", "coordinates", "pinpoint"]
+_CHANGE_MAP_KEYWORDS = [
+    # Phase 2A: explicit map/mask-oriented keywords
+    "mask", "difference map", "detect change", "segment change", "highlight change",
+    # Phase 2B-2: natural change-detection intent — routes to ChangeDetectionSpecialist
+    "change detection", "changed areas", "binary mask", "segment changes",
+    "change map", "detect changes", "show changes", "what changed",
+    "where changed", "pixel changes", "identify changes", "changed pixels",
+    "change analysis",
+]
+_CROSS_MODAL_KEYWORDS = ["sar", "radar", "optical", "penetrat", "cloud", "fusion", "cross-modal", "all-weather"]
+
+
+class TaskPlanner:
+    """
+    Formal task planning engine.
+    
+    Determines the formal TaskType by jointly analyzing:
+    1. Input bundle configuration (SINGLE, BI_TEMPORAL, CROSS_MODAL)
+    2. Asset modalities (optical, SAR, multispectral)
+    3. Natural-language query intent
+    """
+
+    def plan_task(self, bundle: InputBundle, query: str) -> Tuple[TaskType, str]:
+        """
+        Evaluate bundle + query to determine the target TaskType and rationale.
+        
+        Returns:
+            (TaskType, selection_rationale)
+        """
+        normalised = query.lower()
+        legacy_type = classify_query(query)
+
+        # ── Case A: BI_TEMPORAL Input ───────────────────────────────────────
+        if bundle.input_type == InputType.BI_TEMPORAL:
+            # Check if query is change-oriented
+            is_change_query = (
+                legacy_type == QueryType.CHANGE_DETECTION or
+                any(re.search(r"\b" + re.escape(w) + r"\b", normalised) for w in ["change", "before", "after", "difference", "differ", "altered", "new", "disappeared"])
+            )
+            if is_change_query:
+                if any(kw in normalised for kw in _CHANGE_MAP_KEYWORDS):
+                    return (
+                        TaskType.CHANGE_DETECTION,
+                        "Bi-temporal pair with change detection/masking query.",
+                    )
+                return (
+                    TaskType.CHANGE_VQA,
+                    "Bi-temporal pair with conversational change question answering query.",
+                )
+            
+            # If bi-temporal but query is purely descriptive (not asking for change)
+            if legacy_type == QueryType.DESCRIPTION:
+                return (
+                    TaskType.CAPTIONING,
+                    "Bi-temporal pair with descriptive query (general area overview).",
+                )
+            return (
+                TaskType.VQA,
+                "Bi-temporal pair with visual question answering query.",
+            )
+
+        # ── Case B: CROSS_MODAL Input ───────────────────────────────────────
+        if bundle.input_type == InputType.CROSS_MODAL:
+            modalities = {a.modality for a in bundle.assets}
+            has_optical_and_sar = (Modality.OPTICAL in modalities and Modality.SAR in modalities)
+            is_cross_modal_query = any(kw in normalised for kw in _CROSS_MODAL_KEYWORDS)
+
+            if has_optical_and_sar or is_cross_modal_query:
+                return (
+                    TaskType.OPTICAL_SAR_ANALYSIS,
+                    "Cross-modal optical and SAR input bundle for multi-sensor analysis.",
+                )
+            return (
+                TaskType.GENERAL_ANALYSIS,
+                "Cross-modal input bundle evaluated under general geospatial analysis.",
+            )
+
+        # ── Case C: SINGLE Input ────────────────────────────────────────────
+        # Check for visual grounding / spatial localization
+        if any(kw in normalised for kw in _GROUNDING_KEYWORDS):
+            return (
+                TaskType.GROUNDING,
+                "Single-image input with spatial localization/grounding query.",
+            )
+
+        if legacy_type == QueryType.DESCRIPTION:
+            return (
+                TaskType.CAPTIONING,
+                "Single-image input with scene description/captioning query.",
+            )
+
+        if legacy_type == QueryType.CLASSIFICATION:
+            return (
+                TaskType.LAND_COVER_CLASSIFICATION,
+                "Single-image input with land cover / land use classification query.",
+            )
+
+        if legacy_type == QueryType.CHANGE_DETECTION:
+            return (
+                TaskType.CHANGE_VQA,
+                "Single-image input with change query (note: single image lacks temporal baseline).",
+            )
+
+        if legacy_type in (QueryType.OBJECT_QUESTION, QueryType.COUNT):
+            return (
+                TaskType.VQA,
+                "Single-image input with visual question answering query.",
+            )
+
+        return (
+            TaskType.GENERAL_ANALYSIS,
+            "Single-image input with general visual query.",
+        )

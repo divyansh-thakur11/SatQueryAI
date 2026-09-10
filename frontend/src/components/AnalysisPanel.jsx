@@ -22,7 +22,9 @@ export default function AnalysisPanel({ uploadInfo }) {
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
 
-  const imageReady = Boolean(uploadInfo?.image_id);
+  const imageReady = Boolean(
+    uploadInfo?.image_id || (uploadInfo?.image_ids && uploadInfo.image_ids.length > 0)
+  );
   const canSubmit = imageReady && query.trim().length > 0 && state !== "analyzing";
 
   const handleSubmit = async (e) => {
@@ -34,7 +36,7 @@ export default function AnalysisPanel({ uploadInfo }) {
     setResult(null);
 
     try {
-      const res = await queryImage(uploadInfo.image_id, query.trim());
+      const res = await queryImage(uploadInfo, query.trim());
       setResult(res);
       setState("result");
     } catch (err) {
@@ -66,7 +68,7 @@ export default function AnalysisPanel({ uploadInfo }) {
         <div className="empty-state">
           <span className="empty-state-icon">🛰️</span>
           <p className="empty-state-text">
-            Upload a satellite image on the left to begin analysis
+            Upload satellite image(s) on the left to begin analysis
           </p>
         </div>
       )}
@@ -83,7 +85,7 @@ export default function AnalysisPanel({ uploadInfo }) {
               className="query-input"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Ask anything about this image…"
+              placeholder="Ask anything about the satellite imagery…"
               disabled={state === "analyzing"}
               rows={3}
               aria-label="Question about the satellite image"
@@ -116,7 +118,7 @@ export default function AnalysisPanel({ uploadInfo }) {
       {state === "analyzing" && (
         <div className="analyzing-state" aria-live="polite" aria-label="Analysing image">
           <div className="analyzing-orb" aria-hidden="true">🤖</div>
-          <div className="analyzing-text">Querying vision model…</div>
+          <div className="analyzing-text">Executing specialist model pipeline…</div>
         </div>
       )}
 
@@ -162,6 +164,70 @@ export default function AnalysisPanel({ uploadInfo }) {
 
           <p id="answer-text" className="answer-text">{result.answer}</p>
 
+          {/* Spatial Evidence Statistics Card (if present) */}
+          {result.metadata?.spatial_evidence && (
+            <div style={{
+              marginTop: "0.85rem",
+              padding: "0.75rem 0.85rem",
+              background: "var(--bg-elevated)",
+              borderRadius: "var(--radius-sm)",
+              border: "1px solid var(--border-subtle)",
+              display: "flex",
+              flexDirection: "column",
+              gap: "0.4rem",
+              fontSize: "0.78rem",
+            }}>
+              <div style={{ fontWeight: 600, color: "var(--accent-glow)", display: "flex", alignItems: "center", gap: "0.4rem" }}>
+                <span>📊</span> Spatial Statistics ({result.metadata.spatial_evidence.task})
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "0.5rem", marginTop: "0.25rem" }}>
+                <div style={{ background: "rgba(0,0,0,0.25)", padding: "0.4rem", borderRadius: "4px", textAlign: "center" }}>
+                  <div style={{ fontSize: "0.68rem", color: "var(--text-muted)" }}>Changed Pixels</div>
+                  <div style={{ fontSize: "0.95rem", fontWeight: 700, color: "#fff" }}>
+                    {result.metadata.spatial_evidence.changed_pixels?.toLocaleString()}
+                  </div>
+                </div>
+                <div style={{ background: "rgba(0,0,0,0.25)", padding: "0.4rem", borderRadius: "4px", textAlign: "center" }}>
+                  <div style={{ fontSize: "0.68rem", color: "var(--text-muted)" }}>Total Pixels</div>
+                  <div style={{ fontSize: "0.95rem", fontWeight: 700, color: "#fff" }}>
+                    {result.metadata.spatial_evidence.total_pixels?.toLocaleString()}
+                  </div>
+                </div>
+                <div style={{ background: "rgba(0,0,0,0.25)", padding: "0.4rem", borderRadius: "4px", textAlign: "center" }}>
+                  <div style={{ fontSize: "0.68rem", color: "var(--text-muted)" }}>Changed Area</div>
+                  <div style={{ fontSize: "0.95rem", fontWeight: 700, color: "var(--accent-success)" }}>
+                    {result.metadata.spatial_evidence.changed_pct?.toFixed(2)}%
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Change Mask Preview (if present) */}
+          {result.metadata?.masks && result.metadata.masks.length > 0 && (
+            <div className="mask-container" style={{ marginTop: "0.85rem" }}>
+              {result.metadata.masks.map((m, idx) => (
+                <div key={idx} style={{ display: "flex", flexDirection: "column", gap: "0.35rem" }}>
+                  <span style={{ fontSize: "0.75rem", color: "var(--text-secondary)", fontWeight: 500 }}>
+                    🎭 Binary Change Mask ({m.model_input_size || "256x256"})
+                  </span>
+                  <img
+                    src={m.url ? (m.url.startsWith("http") ? m.url : `${import.meta.env.VITE_API_URL || ""}${m.url}`) : m.path}
+                    alt="Change detection mask"
+                    style={{
+                      maxWidth: "100%",
+                      maxHeight: "260px",
+                      borderRadius: "var(--radius-sm)",
+                      border: "1px solid var(--border-subtle)",
+                      background: "#000",
+                      objectFit: "contain",
+                    }}
+                  />
+                </div>
+              ))}
+            </div>
+          )}
+
           {/* Provider / model footer */}
           <div style={{
             marginTop: "0.75rem",
@@ -177,17 +243,23 @@ export default function AnalysisPanel({ uploadInfo }) {
             <span>
               Provider:{" "}
               <strong style={{ color: isMockResult ? "#fcd34d" : "var(--accent-glow)" }}>
-                {result.metadata?.provider || "—"}
+                {result.metadata?.provider || result.metadata?.model_info?.name || "specialist"}
               </strong>
             </span>
-            {result.metadata?.model && (
+            {(result.metadata?.model || result.metadata?.model_info?.version) && (
               <span>
                 Model:{" "}
                 <strong style={{ color: "var(--text-secondary)" }}>
-                  {result.metadata.model}
+                  {result.metadata?.model || result.metadata?.model_info?.version}
                 </strong>
               </span>
             )}
+            <span>
+              Confidence:{" "}
+              <strong style={{ color: "var(--text-secondary)" }}>
+                {result.confidence !== null && result.confidence !== undefined ? `${(result.confidence * 100).toFixed(1)}%` : "null (uncalibrated argmax)"}
+              </strong>
+            </span>
             {result.metadata?.warning && (
               <span style={{ color: "#fcd34d" }}>{result.metadata.warning}</span>
             )}

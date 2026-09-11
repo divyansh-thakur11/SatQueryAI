@@ -12,11 +12,17 @@ Validates:
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import List
+from typing import List, Optional
 from PIL import Image, UnidentifiedImageError
 
 from models.assets import InputAsset, InputBundle, InputType, Modality
 from services.image_processor import SUPPORTED_TYPES
+from services.geospatial_raster import (
+    SingleRasterValidator,
+    TemporalCompatibilityValidator,
+    OpticalSARCompatibilityValidator,
+    RasterMetadata
+)
 
 
 @dataclass
@@ -42,6 +48,8 @@ class InputValidator:
     def validate(self, bundle: InputBundle) -> ValidationResult:
         errors: List[str] = []
         warnings: List[str] = []
+        
+        raster_metas: List[Optional[RasterMetadata]] = []
 
         # 1. Asset count validation
         asset_count = len(bundle.assets)
@@ -71,24 +79,27 @@ class InputValidator:
             # Check file existence
             if not asset.file_path.exists() or not asset.file_path.is_file():
                 errors.append(f"{prefix}File not found at path '{asset.file_path}'.")
+                raster_metas.append(None)
                 continue
 
-            # Check MIME type
-            if asset.mime_type and asset.mime_type not in SUPPORTED_TYPES:
-                errors.append(
-                    f"{prefix}Unsupported MIME type '{asset.mime_type}'. "
-                    f"Supported types: {', '.join(sorted(SUPPORTED_TYPES))}."
-                )
+            # Geospatial Raster Validation
+            geo_result = SingleRasterValidator.validate(asset.file_path)
+            
+            if not geo_result.valid:
+                errors.extend([f"{prefix}{e}" for e in geo_result.errors])
+                raster_metas.append(None)
+                continue
+                
+            warnings.extend([f"{prefix}{w}" for w in geo_result.warnings])
+            raster_meta = geo_result.metadata
+            raster_metas.append(raster_meta)
+            
+            # Store serializable metadata on the asset for future use
+            if raster_meta:
+                asset.metadata["raster_meta"] = raster_meta.to_dict()
 
-            # Check readability with PIL
-            try:
-                with Image.open(asset.file_path) as img:
-                    img.verify()
-            except (UnidentifiedImageError, OSError) as exc:
-                errors.append(f"{prefix}Cannot decode image file: {exc}.")
-
-            # Check metadata presence
-            if asset.bounds is None:
+            # Check metadata presence on asset level as well
+            if asset.bounds is None and (not raster_meta or not raster_meta.bounds):
                 warnings.append(
                     f"{prefix}Geospatial bounds not provided or uncalibrated."
                 )
@@ -100,6 +111,7 @@ class InputValidator:
         # 3. Pair-specific validation
         if bundle.input_type == InputType.BI_TEMPORAL and len(bundle.assets) == 2:
             a1, a2 = bundle.assets[0], bundle.assets[1]
+            meta1, meta2 = raster_metas[0], raster_metas[1]
             
             # Timestamp check when available
             if a1.acquisition_timestamp and a2.acquisition_timestamp:
@@ -112,15 +124,19 @@ class InputValidator:
                     "One or both bi-temporal assets lack acquisition timestamps; temporal ordering assumed by input order."
                 )
 
-            # Spatial co-registration check
-            if not (a1.bounds and a2.bounds and a1.bounds == a2.bounds):
-                warnings.append(
-                    "Spatial co-registration cannot be verified from available geospatial metadata. Co-registration is assumed or pending pre-registration."
-                )
+            # Geospatial Compatibility check
+            if meta1 and meta2:
+                compat_result = TemporalCompatibilityValidator.validate(meta1, meta2)
+                if not compat_result.valid:
+                    errors.extend(compat_result.errors)
+                warnings.extend(compat_result.warnings)
+            else:
+                warnings.append("Could not verify temporal geospatial compatibility due to missing raster metadata.")
 
         elif bundle.input_type == InputType.CROSS_MODAL and len(bundle.assets) == 2:
             a1, a2 = bundle.assets[0], bundle.assets[1]
             m1, m2 = a1.modality, a2.modality
+            meta1, meta2 = raster_metas[0], raster_metas[1]
 
             if m1 != Modality.UNKNOWN and m2 != Modality.UNKNOWN and m1 == m2:
                 errors.append(
@@ -131,9 +147,14 @@ class InputValidator:
                     "One or both cross-modal assets have unknown modality; cross-modal compatibility unverified."
                 )
 
-            warnings.append(
-                "Cross-modal spatial alignment cannot be verified from available metadata; alignment assumed or pending pre-registration."
-            )
+            # Geospatial Compatibility check for Optical-SAR
+            if meta1 and meta2:
+                compat_result = OpticalSARCompatibilityValidator.validate(meta1, meta2)
+                if not compat_result.valid:
+                    errors.extend(compat_result.errors)
+                warnings.extend(compat_result.warnings)
+            else:
+                warnings.append("Cross-modal spatial alignment cannot be verified from available metadata; alignment assumed or pending pre-registration.")
 
         valid = len(errors) == 0
         return ValidationResult(

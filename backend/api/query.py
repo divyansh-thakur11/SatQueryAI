@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import logging
 import mimetypes
+import os
 from datetime import datetime
 from pathlib import Path
 from typing import List
@@ -22,6 +23,7 @@ from models.schemas import QueryRequest, QueryResponse
 from services.agent_controller import AgentController
 from services.change_detection_specialist import ChangeDetectionSpecialist
 from services.change_vqa_specialist import ChangeVQASpecialist
+from services.single_image_vqa_specialist import SingleImageVQASpecialist
 from services.gemini_specialist import GeminiSpecialist
 from services.image_processor import get_image_metadata
 from services.specialist_registry import SpecialistRegistry
@@ -46,6 +48,13 @@ try:
     _registry_singleton.register(ChangeVQASpecialist())
 except Exception as _vqa_exc:
     logger.warning("ChangeVQASpecialist registration failed: %s", _vqa_exc)
+
+try:
+    # Use mock by default since no real model exists, or check env variable.
+    use_mock = os.environ.get("USE_MOCK_SINGLE_IMAGE_VQA", "false").lower() == "true"
+    _registry_singleton.register(SingleImageVQASpecialist(use_mock=use_mock))
+except Exception as _svqa_exc:
+    logger.warning("SingleImageVQASpecialist registration failed: %s", _svqa_exc)
 
 _agent_controller_singleton: AgentController = AgentController(registry=_registry_singleton)
 

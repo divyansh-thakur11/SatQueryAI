@@ -177,8 +177,8 @@ class TaskPlanner:
 
         if legacy_type == QueryType.CHANGE_DETECTION:
             return (
-                TaskType.CHANGE_VQA,
-                "Single-image input with change query (note: single image lacks temporal baseline).",
+                TaskType.VQA,
+                "Single-image input with change query. Single images lack temporal baselines, routed to general VQA.",
             )
 
         if legacy_type in (QueryType.OBJECT_QUESTION, QueryType.COUNT):

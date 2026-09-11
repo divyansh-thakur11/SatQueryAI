@@ -1,30 +1,27 @@
-/**
- * App.jsx — Root application component.
- *
- * Manages the single piece of shared state (uploadInfo) that flows
- * from ImageUploadPanel to AnalysisPanel.
- */
 import { useState } from "react";
-import Header from "./components/Header";
-import ImageUploadPanel from "./components/ImageUploadPanel";
-import AnalysisPanel from "./components/AnalysisPanel";
+import Navbar from "./components/layout/Navbar";
+import Hero from "./components/layout/Hero";
+import Footer from "./components/layout/Footer";
+import Workspace from "./components/workspace/Workspace";
+import FeatureSection from "./components/home/FeatureSection";
+import CommandPalette from "./components/ui/CommandPalette";
 
 export default function App() {
-  // uploadInfo is set by ImageUploadPanel and consumed by AnalysisPanel
-  const [uploadInfo, setUploadInfo] = useState(null);
+  const [cmdOpen, setCmdOpen] = useState(false);
 
   return (
-    <div className="app-shell">
-      <Header />
-
-      <main className="workspace" role="main" aria-label="SatQuery AI workspace">
-        <ImageUploadPanel onUploaded={setUploadInfo} />
-        <AnalysisPanel uploadInfo={uploadInfo} />
+    <div className="app-container">
+      <Navbar onOpenCommandPalette={() => setCmdOpen(true)} />
+      
+      <main className="main-content">
+        <Hero />
+        <Workspace />
+        <FeatureSection />
       </main>
 
-      <footer className="app-footer" role="contentinfo">
-        SatQuery AI — Interactive Remote-Sensing Intelligence · MVP v0.1.0
-      </footer>
+      <Footer />
+
+      <CommandPalette isOpen={cmdOpen} onClose={() => setCmdOpen(false)} />
     </div>
   );
 }

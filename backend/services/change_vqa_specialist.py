@@ -1,0 +1,94 @@
+from typing import Dict, Any, List, Optional, Set, Tuple
+import os
+
+from models.assets import InputBundle, Modality
+from models.execution import SpecialistOutput
+from models.tasks import TaskType
+from .specialist_base import Specialist
+from .change_vqa_adapter import ChangeVQAAdapter
+
+class ChangeVQASpecialist(Specialist):
+    def __init__(self):
+        super().__init__()
+        # Defer adapter initialization so we don't crash the server if checkpoint is missing
+        self.adapter = None
+        self.upload_dir = os.environ.get("UPLOAD_DIR", "data/uploads")
+
+    @property
+    def name(self) -> str:
+        return "ChangeVQA"
+
+    @property
+    def version(self) -> str:
+        return "1.0.0"
+
+    @property
+    def supported_tasks(self) -> Set[TaskType]:
+        return {TaskType.CHANGE_DETECTION, TaskType.GENERAL_QA}
+
+    @property
+    def supported_modalities(self) -> Set[Modality]:
+        return {Modality.OPTICAL}
+
+    @property
+    def required_input_count(self) -> Tuple[int, int]:
+        return (2, 2)
+
+    @property
+    def output_type(self) -> str:
+        return "text"
+
+    async def execute(
+        self,
+        bundle: InputBundle,
+        query: str,
+        task: TaskType,
+        context: Optional[Dict[str, Any]] = None,
+    ) -> SpecialistOutput:
+        
+        inputs = [asset.asset_id for asset in bundle.assets]
+        if len(inputs) != 2:
+            raise ValueError("ChangeVQASpecialist requires exactly 2 images (T1 and T2).")
+            
+        t1_path = str(bundle.assets[0].file_path)
+        t2_path = str(bundle.assets[1].file_path)
+        
+        if self.adapter is None:
+            self.adapter = ChangeVQAAdapter()
+            
+        try:
+            result = self.adapter.analyze(t1_path, t2_path, query)
+        except Exception as e:
+            raise RuntimeError(f"ChangeVQA evaluation failed: {str(e)}")
+            
+        return SpecialistOutput(
+            specialist_name=self.name,
+            task=task,
+            raw_result=result,
+            formatted_answer=result["answer"],
+            confidence=result["confidence"],
+            metadata=result["metadata"]
+        )
+
+    def analyze(self, inputs: List[str], query: str, **kwargs) -> Dict[str, Any]:
+        """Legacy helper matching the original interface"""
+        if len(inputs) != 2:
+            raise ValueError("ChangeVQASpecialist requires exactly 2 images (T1 and T2).")
+            
+        t1_path = os.path.join(self.upload_dir, f"{inputs[0]}.jpg")
+        t2_path = os.path.join(self.upload_dir, f"{inputs[1]}.jpg")
+        
+        if self.adapter is None:
+            self.adapter = ChangeVQAAdapter()
+            
+        try:
+            result = self.adapter.analyze(t1_path, t2_path, query)
+        except Exception as e:
+            raise RuntimeError(f"ChangeVQA evaluation failed: {str(e)}")
+            
+        return {
+            "answer": result["answer"],
+            "confidence": result["confidence"],
+            "detections": [],
+            "metadata": result["metadata"]
+        }

@@ -112,37 +112,47 @@ class AgentController:
 
         # ── 3. Specialist Selection ─────────────────────────────────────────
         modalities: Set[Modality] = {a.modality for a in bundle.assets}
-        candidates = self.registry.find_specialists(
-            task=task,
-            modalities=modalities,
-            input_count=len(bundle.assets),
-        )
-
-        selected_specialist: Optional[Specialist] = None
+        selected_specialists: List[Specialist] = []
         selection_reason: str = ""
 
-        if candidates:
-            selected_specialist = candidates[0]
-            selection_reason = (
-                f"Selected specialized provider '{selected_specialist.name}' "
-                f"matching task {task.value} for {bundle.input_type.value} input."
-            )
-        else:
-            # Fallback to generalist VLM (e.g. Gemini) for single-image general queries
-            generalist = self.registry.get("gemini_vlm")
-            if generalist and len(bundle.assets) == 1:
-                selected_specialist = generalist
+        if "combined" in plan_rationale.lower():
+            cd_spec = self.registry.get("changeformer_v6") or self.registry.get("changedetectionspecialist")
+            vqa_spec = self.registry.get("changevqaspecialist")
+            if cd_spec and vqa_spec:
+                selected_specialists = [cd_spec, vqa_spec]
                 selection_reason = (
-                    f"Selected generalist provider '{generalist.name}' as fallback "
-                    f"for task {task.value} on single image (no dedicated specialist registered)."
-                )
-            else:
-                selection_reason = (
-                    f"No registered specialist available for task {task.value} "
-                    f"with {bundle.input_type.value} input configuration."
+                    "Selected multi-specialist pipeline (ChangeDetectionSpecialist + ChangeVQASpecialist) "
+                    "for combined spatial change mapping and semantic Change VQA."
                 )
 
-        if not selected_specialist:
+        if not selected_specialists:
+            candidates = self.registry.find_specialists(
+                task=task,
+                modalities=modalities,
+                input_count=len(bundle.assets),
+            )
+            if candidates:
+                selected_specialists = [candidates[0]]
+                selection_reason = (
+                    f"Selected specialized provider '{candidates[0].name}' "
+                    f"matching task {task.value} for {bundle.input_type.value} input."
+                )
+            else:
+                # Fallback to generalist VLM (e.g. Gemini) for single-image general queries
+                generalist = self.registry.get("gemini_vlm")
+                if generalist and len(bundle.assets) == 1:
+                    selected_specialists = [generalist]
+                    selection_reason = (
+                        f"Selected generalist provider '{generalist.name}' as fallback "
+                        f"for task {task.value} on single image (no dedicated specialist registered)."
+                    )
+                else:
+                    selection_reason = (
+                        f"No registered specialist available for task {task.value} "
+                        f"with {bundle.input_type.value} input configuration."
+                    )
+
+        if not selected_specialists:
             total_duration = (time.perf_counter() - start_time) * 1000.0
             trace = ExecutionTrace(
                 task=task,
@@ -169,60 +179,62 @@ class AgentController:
             }
 
         # ── 4. Specialist Execution ─────────────────────────────────────────
-        step_start = time.perf_counter()
         specialist_outputs: List[SpecialistOutput] = []
 
-        try:
-            output = await selected_specialist.execute(
-                bundle=bundle,
-                query=query,
-                task=task,
-                context={"plan_rationale": plan_rationale},
-            )
-            step_duration = (time.perf_counter() - step_start) * 1000.0
-            specialist_outputs.append(output)
-
-            # Build a concise step summary reporting key output types
-            _summary_parts = []
-            if output.answer:
-                _summary_parts.append(f"text answer ({len(output.answer)} chars)")
-            if output.masks:
-                _summary_parts.append(f"{len(output.masks)} change mask(s)")
-            if output.detections:
-                _summary_parts.append(f"{len(output.detections)} detection(s)")
-            _step_summary = f"Produced: {', '.join(_summary_parts)}." if _summary_parts else "Completed with no primary output."
-
-            steps.append(
-                ExecutionStep(
-                    tool=selected_specialist.name,
-                    task=task.value,
-                    status="completed",
-                    duration_ms=step_duration,
-                    outputs_summary=_step_summary,
-                    warnings=[],
-                    errors=[],
+        for specialist in selected_specialists:
+            step_start = time.perf_counter()
+            try:
+                output = await specialist.execute(
+                    bundle=bundle,
+                    query=query,
+                    task=task,
+                    context={"plan_rationale": plan_rationale},
                 )
-            )
-        except Exception as exc:
-            step_duration = (time.perf_counter() - step_start) * 1000.0
-            logger.exception("Specialist '%s' failed", selected_specialist.name)
-            steps.append(
-                ExecutionStep(
-                    tool=selected_specialist.name,
-                    task=task.value,
-                    status="failed",
-                    duration_ms=step_duration,
-                    outputs_summary=None,
-                    warnings=[],
-                    errors=[str(exc)],
+                step_duration = (time.perf_counter() - step_start) * 1000.0
+                specialist_outputs.append(output)
+
+                _summary_parts = []
+                if output.answer:
+                    _summary_parts.append(f"text answer ({len(output.answer)} chars)")
+                if output.masks:
+                    _summary_parts.append(f"{len(output.masks)} change mask(s)")
+                if output.detections:
+                    _summary_parts.append(f"{len(output.detections)} detection(s)")
+                _step_summary = f"Produced: {', '.join(_summary_parts)}." if _summary_parts else "Completed with no primary output."
+
+                steps.append(
+                    ExecutionStep(
+                        tool=specialist.name,
+                        task=task.value,
+                        status="completed",
+                        duration_ms=step_duration,
+                        outputs_summary=_step_summary,
+                        warnings=[],
+                        errors=[],
+                    )
                 )
-            )
-            errors.append(f"Specialist '{selected_specialist.name}' execution failed: {exc}")
+            except Exception as exc:
+                step_duration = (time.perf_counter() - step_start) * 1000.0
+                logger.exception("Specialist '%s' failed", specialist.name)
+                steps.append(
+                    ExecutionStep(
+                        tool=specialist.name,
+                        task=task.value,
+                        status="failed",
+                        duration_ms=step_duration,
+                        outputs_summary=None,
+                        warnings=[],
+                        errors=[str(exc)],
+                    )
+                )
+                errors.append(f"Specialist '{specialist.name}' execution failed: {exc}")
+
+        if not specialist_outputs:
             total_duration = (time.perf_counter() - start_time) * 1000.0
             trace = ExecutionTrace(
                 task=task,
                 input_type=bundle.input_type,
-                selected_specialists=[selected_specialist.name],
+                selected_specialists=[s.name for s in selected_specialists],
                 selection_reason=selection_reason,
                 steps=steps,
                 execution_status="failed",
@@ -231,7 +243,7 @@ class AgentController:
                 errors=errors,
             )
             return {
-                "answer": f"Specialist execution error ({selected_specialist.name}): {exc}",
+                "answer": f"Specialist execution failed: {'; '.join(errors)}",
                 "query_type": task.value.lower(),
                 "confidence": None,
                 "detections": [],
@@ -246,7 +258,7 @@ class AgentController:
         trace = ExecutionTrace(
             task=task,
             input_type=bundle.input_type,
-            selected_specialists=[selected_specialist.name],
+            selected_specialists=[s.name for s in selected_specialists],
             selection_reason=selection_reason,
             steps=steps,
             execution_status="completed",

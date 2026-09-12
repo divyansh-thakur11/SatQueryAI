@@ -83,9 +83,13 @@ _CHANGE_MAP_KEYWORDS = [
     "mask", "difference map", "detect change", "segment change", "highlight change",
     # Phase 2B-2: natural change-detection intent — routes to ChangeDetectionSpecialist
     "change detection", "changed areas", "binary mask", "segment changes",
-    "change map", "detect changes", "show changes", "what changed",
+    "change map", "detect changes", "show changes",
     "where changed", "pixel changes", "identify changes", "changed pixels",
     "change analysis",
+]
+_COMBINED_CHANGE_KEYWORDS = [
+    "what changed and where", "where and what", "where changed and what",
+    "show changes and describe", "detect and answer", "mask and answer",
 ]
 _CROSS_MODAL_KEYWORDS = ["sar", "radar", "optical", "penetrat", "cloud", "fusion", "cross-modal", "all-weather"]
 
@@ -112,10 +116,17 @@ class TaskPlanner:
 
         # ── Case A: BI_TEMPORAL Input ───────────────────────────────────────
         if bundle.input_type == InputType.BI_TEMPORAL:
+            # Check for combined spatial change detection + semantic VQA intent
+            if any(kw in normalised for kw in _COMBINED_CHANGE_KEYWORDS):
+                return (
+                    TaskType.CHANGE_VQA,
+                    "Bi-temporal pair asking for combined spatial change detection and Change VQA.",
+                )
+
             # Check if query is change-oriented
             is_change_query = (
                 legacy_type == QueryType.CHANGE_DETECTION or
-                any(re.search(r"\b" + re.escape(w) + r"\b", normalised) for w in ["change", "before", "after", "difference", "differ", "altered", "new", "disappeared"])
+                any(re.search(r"\b" + re.escape(w) + r"\b", normalised) for w in ["change", "before", "after", "difference", "differ", "altered", "new", "disappeared", "increased", "decreased", "built", "increase", "decrease", "expanded", "grow", "shrink"])
             )
             if is_change_query:
                 if any(kw in normalised for kw in _CHANGE_MAP_KEYWORDS):

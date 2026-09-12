@@ -41,6 +41,13 @@ try:
 except Exception as _cd_exc:
     logger.warning("ChangeDetectionSpecialist registration failed: %s", _cd_exc)
 
+# Phase 3B: Register ChangeVQASpecialist
+try:
+    from services.change_vqa_specialist import ChangeVQASpecialist
+    _registry_singleton.register(ChangeVQASpecialist())
+except Exception as _vqa_exc:
+    logger.warning("ChangeVQASpecialist registration failed: %s", _vqa_exc)
+
 _agent_controller_singleton: AgentController = AgentController(registry=_registry_singleton)
 
 

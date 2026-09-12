@@ -21,9 +21,6 @@ from config import settings
 from models.assets import GeospatialBounds, InputAsset, InputBundle, InputType, Modality
 from models.schemas import QueryRequest, QueryResponse
 from services.agent_controller import AgentController
-from services.change_detection_specialist import ChangeDetectionSpecialist
-from services.change_vqa_specialist import ChangeVQASpecialist
-from services.single_image_vqa_specialist import SingleImageVQASpecialist
 from services.gemini_specialist import GeminiSpecialist
 from services.image_processor import get_image_metadata
 from services.specialist_registry import SpecialistRegistry
@@ -38,24 +35,34 @@ _registry_singleton: SpecialistRegistry = SpecialistRegistry()
 _registry_singleton.register(GeminiSpecialist(_vision_service_singleton))
 
 # Phase 2B-2: Register ChangeDetectionSpecialist (ChangeFormerV6 / LEVIR-CD)
-# Registration always succeeds; runtime availability is checked lazily at inference time.
 try:
+    from services.change_detection_specialist import ChangeDetectionSpecialist
     _registry_singleton.register(ChangeDetectionSpecialist())
 except Exception as _cd_exc:
     logger.warning("ChangeDetectionSpecialist registration failed: %s", _cd_exc)
 
 # Phase 3B: Register ChangeVQASpecialist
 try:
+    from services.change_vqa_specialist import ChangeVQASpecialist
     _registry_singleton.register(ChangeVQASpecialist())
 except Exception as _vqa_exc:
     logger.warning("ChangeVQASpecialist registration failed: %s", _vqa_exc)
 
 # Phase 5: Register SingleImageVQASpecialist
 try:
+    from services.single_image_vqa_specialist import SingleImageVQASpecialist
     use_mock = os.environ.get("USE_MOCK_SINGLE_IMAGE_VQA", "false").lower() == "true"
     _registry_singleton.register(SingleImageVQASpecialist(use_mock=use_mock))
 except Exception as _svqa_exc:
     logger.warning("SingleImageVQASpecialist registration failed: %s", _svqa_exc)
+
+# Phase 5.4: Register OpticalSARSpecialist
+try:
+    from services.optical_sar_specialist import OpticalSARSpecialist
+    _registry_singleton.register(OpticalSARSpecialist(_vision_service_singleton))
+except Exception as _osar_exc:
+    logger.warning("OpticalSARSpecialist registration failed: %s", _osar_exc)
+
 _agent_controller_singleton: AgentController = AgentController(registry=_registry_singleton)
 
 

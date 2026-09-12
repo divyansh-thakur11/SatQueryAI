@@ -10,3 +10,9 @@ data/outputs/*
 !data/outputs/.gitkeep
 models/checkpoints/
 *.pt
+data/raw/
+data/benchmarks/
+data/interim/
+*.zip
+*.tar
+*.tar.gz

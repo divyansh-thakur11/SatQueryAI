@@ -18,8 +18,13 @@ import uvicorn
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-# Ensure the backend directory is on sys.path so relative imports work
-sys.path.insert(0, str(Path(__file__).parent))
+# Ensure the backend directory and project root are on sys.path so imports work
+root_dir = Path(__file__).resolve().parent.parent
+backend_dir = Path(__file__).resolve().parent
+if str(root_dir) not in sys.path:
+    sys.path.insert(0, str(root_dir))
+if str(backend_dir) not in sys.path:
+    sys.path.insert(0, str(backend_dir))
 
 from config import settings
 from api.upload import router as upload_router

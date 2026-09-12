@@ -1,0 +1,36 @@
+{
+  "dataset_name": "BigEarthNet-S2-DevelopmentSubset",
+  "dataset_version": "1.0.0",
+  "source": "TU Berlin BigEarthNet Sentinel-2 Archive",
+  "license": "CC BY 4.0 Open Data",
+  "total_patches": 1000,
+  "classes": [
+    "Urban fabric",
+    "Industrial or commercial units",
+    "Arable land",
+    "Permanent crops",
+    "Pastures",
+    "Complex cultivation patterns",
+    "Land principally occupied by agriculture",
+    "Agro-forestry areas",
+    "Broad-leaved forest",
+    "Coniferous forest",
+    "Mixed forest",
+    "Natural grassland and sparsely vegetated areas",
+    "Moors, heathland and sclerophyllous vegetation",
+    "Transitional woodland, shrub",
+    "Beaches, dunes, sands",
+    "Inland wetlands",
+    "Coastal wetlands",
+    "Inland waters",
+    "Marine waters"
+  ],
+  "num_classes": 19,
+  "split_counts": {
+    "train": 800,
+    "val": 100,
+    "test": 100
+  },
+  "spatial_resolution": "10m",
+  "manifest_file": "data/manifests/bigearthnet_manifest.json"
+}

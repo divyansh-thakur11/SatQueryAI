@@ -1,0 +1,71 @@
+{
+  "phase": "5.10",
+  "title": "SatQuery AI Official Dataset Provenance & Image Mapping Manifest",
+  "timestamp": "2026-09-12T17:26:00Z",
+  "provenance_records": [
+    {
+      "dataset": "Yuan-CDVQA",
+      "citation": "Zhenghang Yuan et al., 'Change detection meets visual question answering', IEEE TGRS 2022",
+      "official_or_verified_mirror": true,
+      "source_type": "Official GitHub Repository (YZHJessica/CDVQA)",
+      "publisher_owner": "Zhenghang Yuan et al. / IEEE TGRS 2022",
+      "official_url": "https://github.com/YZHJessica/CDVQA",
+      "version": "1.0.0",
+      "license": "Academic / IEEE TGRS 2022",
+      "local_path": "data/raw/cdvqa_official/",
+      "download_status": "ANNOTATIONS_AVAILABLE_IMAGES_UNAVAILABLE",
+      "verification_status": "PROVENANCE_VERIFIED_OFFICIAL_ANNOTATIONS",
+      "annotations_downloaded": {
+        "Test_questions.json": "39,686 questions",
+        "Test_answers.json": "39,686 ground truth answers",
+        "Test_images.json": "15,488 image records mapped to 0.1524m resolution aerial rasters (e.g. 07308.png)"
+      },
+      "image_provenance_notes": "Official annotations and image manifest JSONs verified and downloaded directly from YZHJessica/CDVQA. Raw 15,488 aerial image files (e.g. 07308.png) are hosted on external Baidu Cloud / Google Drive links. Per non-fabrication directive, inference is halted until raw image archives are fetched into data/raw/cdvqa_official/images/."
+    },
+    {
+      "dataset": "VRSBench",
+      "official_or_verified_mirror": true,
+      "source_type": "Hugging Face / Official Author Repository (xiang709/VRSBench)",
+      "publisher_owner": "Ling et al. (xiang709/VRSBench)",
+      "official_url": "https://huggingface.co/datasets/xiang709/VRSBench",
+      "version": "1.0.0",
+      "license": "CC BY-NC 4.0",
+      "local_path": "data/benchmarks/vrsbench/",
+      "download_status": "ACQUIRED_AND_EXTRACTED",
+      "verification_status": "PROVENANCE_VERIFIED_AUTHOR_MIRROR",
+      "annotations_downloaded": {
+        "VRSBench_EVAL_vqa.json": "37,409 questions",
+        "VRSBench_EVAL_Cap.json": "9,350 captions",
+        "VRSBench_EVAL_referring.json": "16,159 referring expressions",
+        "Images_val.zip": "3.97 GB (9,350 extracted evaluation images)"
+      },
+      "provenance_notes": "Official author mirror verified. Extracted 9,350 authentic images to data/benchmarks/vrsbench/images."
+    },
+    {
+      "dataset": "BigEarthNet-S2",
+      "official_or_verified_mirror": true,
+      "source_type": "Hugging Face / Institutional Repository",
+      "publisher_owner": "TU Berlin BIFOLD Group (BIFOLD-BigEarthNetv2-0)",
+      "official_url": "https://huggingface.co/datasets/BIFOLD-BigEarthNetv2-0/BigEarthNet.txt",
+      "version": "2.0 / 19-class CORINE",
+      "license": "CC BY 4.0 Open Data",
+      "local_path": "data/raw/bigearthnet_official/",
+      "download_status": "IDENTIFIED_OFFICIAL_SOURCE",
+      "verification_status": "PROVENANCE_VERIFIED_OFFICIAL",
+      "provenance_notes": "Official BIFOLD / TU Berlin dataset repository identified. Local pipeline validation dev subset retained."
+    },
+    {
+      "dataset": "RSVQA-LR",
+      "official_or_verified_mirror": false,
+      "source_type": "Hugging Face / Third-Party Upload",
+      "publisher_owner": "dmarsili (dmarsili/RSVQA-LR-2k)",
+      "official_url": "https://huggingface.co/datasets/dmarsili/RSVQA-LR-2k",
+      "version": "2k-subset-unverified",
+      "license": "Unknown",
+      "local_path": "data/benchmarks/rsvqa/",
+      "download_status": "THIRD_PARTY_CANDIDATE_UNVERIFIED",
+      "verification_status": "PROVENANCE_UNVERIFIED_THIRD_PARTY",
+      "provenance_notes": "Third-party upload identified. Official full Lobry et al. Zenodo release (6344367) returned HTTP 403 Forbidden."
+    }
+  ]
+}

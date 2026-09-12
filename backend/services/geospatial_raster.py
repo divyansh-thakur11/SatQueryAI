@@ -1,8 +1,15 @@
 import logging
 import json
-import rasterio
-from rasterio.errors import RasterioIOError
-from rasterio.warp import calculate_default_transform, reproject, Resampling
+try:
+    import rasterio
+    from rasterio.errors import RasterioIOError
+    from rasterio.warp import calculate_default_transform, reproject, Resampling
+    HAS_RASTERIO = True
+except ImportError:
+    HAS_RASTERIO = False
+    rasterio = None
+    RasterioIOError = Exception
+    Resampling = None
 from dataclasses import dataclass, field, asdict
 from typing import Optional, List, Dict, Any, Tuple
 from pathlib import Path
@@ -51,6 +58,29 @@ class SingleRasterValidator:
         if ext not in SUPPORTED_EXTENSIONS:
             errors.append(f"Unsupported extension '{ext}'. Supported: {SUPPORTED_EXTENSIONS}")
             return ValidationResult(valid=False, errors=errors)
+
+        if not HAS_RASTERIO:
+            try:
+                from PIL import Image
+                with Image.open(file_path) as img:
+                    width, height = img.size
+                    band_count = len(img.getbands()) if hasattr(img, "getbands") else 3
+                    metadata = RasterMetadata(
+                        filename=file_path.name,
+                        driver=img.format or ext.lstrip(".").upper(),
+                        width=width,
+                        height=height,
+                        band_count=band_count,
+                        dtype=str(img.mode),
+                    )
+                    return ValidationResult(
+                        valid=True,
+                        errors=[],
+                        warnings=["rasterio package not installed; falling back to PIL image reader."],
+                        metadata=metadata,
+                    )
+            except Exception as e:
+                return ValidationResult(valid=False, errors=[f"Cannot open image file with PIL: {e}"])
 
         try:
             with rasterio.open(file_path) as src:
@@ -184,11 +214,15 @@ class OpticalSARCompatibilityValidator:
 
 class ReprojectionPolicy:
     @staticmethod
-    def align_rasters(source_path: Path, reference_path: Path, output_path: Path, resampling=Resampling.bilinear):
+    def align_rasters(source_path: Path, reference_path: Path, output_path: Path, resampling=None):
         """
         Safely projects source_path raster to match the reference_path grid and CRS.
         Writes to output_path. Never overwrites source_path.
         """
+        if not HAS_RASTERIO:
+            raise RuntimeError("rasterio package is required for raster reprojection.")
+        if resampling is None and Resampling is not None:
+            resampling = Resampling.bilinear
         if source_path == output_path:
             raise ValueError("Output path must be different from source path to prevent overwriting.")
             

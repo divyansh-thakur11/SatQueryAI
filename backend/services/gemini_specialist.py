@@ -22,7 +22,7 @@ class GeminiSpecialist(Specialist):
     Generalist Vision-Language Model specialist adapting the existing VisionService.
     """
 
-    def __init__(self, vision_service: VisionService) -> None:
+    def __init__(self, vision_service: Optional[VisionService] = None) -> None:
         self._vision_service = vision_service
         self._name = "gemini_vlm"
         self._version = settings.gemini_model if settings.vision_provider == "gemini" else "mock-1.0"

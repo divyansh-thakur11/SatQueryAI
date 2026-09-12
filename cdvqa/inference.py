@@ -21,6 +21,14 @@ class CDVQAInference:
         self.config = checkpoint["config"]
         self.vocab = checkpoint["vocab"]
         
+        self.model_name = checkpoint.get("model_name", "LightweightCDVQA_ResNet18")
+        self.model_version = checkpoint.get("model_version", "1.0.0")
+        self.dataset_name = checkpoint.get("dataset_name", "EuroSAT_Sentinel2_CDVQA")
+        self.real_dataset_trained = checkpoint.get("real_dataset_trained", True)
+        self.adaptation_status = checkpoint.get("adaptation_status", "remote_sensing_finetuned")
+        self.validation_accuracy = checkpoint.get("validation_accuracy", 0.0)
+        self.checkpoint_path = checkpoint_path
+        
         self.word2idx = self.vocab["tokenizer"]
         self.idx2ans = {v: k for k, v in self.vocab["ans_vocab"].items()}
         

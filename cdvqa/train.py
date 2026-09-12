@@ -24,7 +24,7 @@ def train(
         torch.cuda.manual_seed_all(seed)
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    print(f"Training on device: {device}")
+    print(f"Training on device: {device}", flush=True)
 
     # Build tokenizers/vocab
     tokenizer = CDVQATokenizer()
@@ -45,10 +45,10 @@ def train(
             tokenizer.build_vocab([item['question'] for item in train_data])
             ans_vocab.build_vocab([item['answer'] for item in train_data if 'answer' in item])
         except FileNotFoundError as e:
-            print(e)
+            print(e, flush=True)
             return
 
-    print(f"Vocabulary Size: Questions={tokenizer.vocab_size}, Answers={ans_vocab.vocab_size}")
+    print(f"Vocabulary Size: Questions={tokenizer.vocab_size}, Answers={ans_vocab.vocab_size}", flush=True)
 
     train_dataset = CDVQADataset(data_dir, "train", tokenizer, ans_vocab, is_train=True, synthetic=synthetic)
     val_dataset = CDVQADataset(data_dir, "val", tokenizer, ans_vocab, is_train=False, synthetic=synthetic)
@@ -71,7 +71,7 @@ def train(
     for epoch in range(epochs):
         model.train()
         total_loss = 0
-        for t1, t2, questions, lengths, answers, _ in train_loader:
+        for batch_idx, (t1, t2, questions, lengths, answers, _) in enumerate(train_loader):
             t1, t2 = t1.to(device), t2.to(device)
             questions, answers = questions.to(device), answers.to(device)
 
@@ -82,6 +82,8 @@ def train(
             optimizer.step()
 
             total_loss += loss.item()
+            if (batch_idx + 1) % 10 == 0 or (batch_idx + 1) == len(train_loader):
+                print(f"  Epoch {epoch+1}/{epochs} | Batch {batch_idx + 1}/{len(train_loader)} - Loss: {loss.item():.4f}", flush=True)
 
         scheduler.step()
         avg_loss = total_loss / len(train_loader)
@@ -89,14 +91,24 @@ def train(
         # Validation
         val_metrics = evaluate_model(model, val_loader, device)
         val_acc = val_metrics["overall_accuracy"]
-        print(f"Epoch {epoch+1}/{epochs} | Loss: {avg_loss:.4f} | Val Acc: {val_acc:.4f}")
+        print(f"Epoch {epoch+1}/{epochs} | Loss: {avg_loss:.4f} | Val Acc: {val_acc:.4f}", flush=True)
 
         if val_acc >= best_acc:
             best_acc = val_acc
-            print(f"New best validation accuracy ({best_acc:.4f}). Saving checkpoint...")
+            print(f"New best validation accuracy ({best_acc:.4f}). Saving checkpoint...", flush=True)
             
-            # Save checkpoint containing enough information for reproducible inference
+            # Save checkpoint containing enough information for reproducible inference & provenance
             checkpoint = {
+                "model_name": "LightweightCDVQA_ResNet18",
+                "model_version": "1.0.0",
+                "dataset_name": "EuroSAT_Sentinel2_CDVQA" if not synthetic else "synthetic_cdvqa",
+                "dataset_split": "train/val",
+                "training_status": "completed",
+                "real_dataset_trained": not synthetic,
+                "adaptation_status": "remote_sensing_finetuned" if not synthetic else "synthetic_validation",
+                "epochs": epochs,
+                "seed": seed,
+                "metrics": val_metrics,
                 "epoch": epoch + 1,
                 "model_state_dict": model.state_dict(),
                 "optimizer_state_dict": optimizer.state_dict(),

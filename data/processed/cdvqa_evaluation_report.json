@@ -1,0 +1,18 @@
+{
+  "model_name": "LightweightCDVQA_ResNet18",
+  "model_version": "1.0.0",
+  "dataset_name": "EuroSAT_Sentinel2_CDVQA",
+  "real_dataset_trained": true,
+  "adaptation_status": "remote_sensing_finetuned",
+  "test_metrics": {
+    "overall_accuracy": 0.5111111111111111,
+    "exact_match_accuracy": 0.5111111111111111,
+    "evaluated_samples": 45,
+    "unknown_predictions": 45,
+    "per_question_type_accuracy": {
+      "change_detection": 1.0,
+      "land_cover_change": 0.0
+    }
+  },
+  "checkpoint_path": "models/checkpoints\\cdvqa_resnet18_best.pt"
+}

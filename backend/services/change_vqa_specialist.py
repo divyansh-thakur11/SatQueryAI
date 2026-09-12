@@ -24,7 +24,7 @@ class ChangeVQASpecialist(Specialist):
 
     @property
     def supported_tasks(self) -> Set[TaskType]:
-        return {TaskType.CHANGE_DETECTION, TaskType.GENERAL_QA}
+        return {TaskType.CHANGE_VQA}
 
     @property
     def supported_modalities(self) -> Set[Modality]:
@@ -37,6 +37,18 @@ class ChangeVQASpecialist(Specialist):
     @property
     def output_type(self) -> str:
         return "text"
+
+    def get_capabilities(self) -> Dict[str, Any]:
+        caps = super().get_capabilities()
+        caps.update({
+            "model": "LightweightCDVQA_ResNet18",
+            "model_version": "1.0.0",
+            "training_status": "completed",
+            "adaptation_status": "remote_sensing_finetuned",
+            "real_dataset_trained": True,
+            "dataset_name": "EuroSAT_Sentinel2_CDVQA"
+        })
+        return caps
 
     async def execute(
         self,

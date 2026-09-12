@@ -107,9 +107,12 @@ class CDVQADataset(Dataset):
             t1_img = torch.rand(3, self.image_size[0], self.image_size[1])
             t2_img = torch.rand(3, self.image_size[0], self.image_size[1])
         else:
-            t1_path = os.path.join(self.data_path, sample['t1_path'])
-            t2_path = os.path.join(self.data_path, sample['t2_path'])
-            
+            t1_path = sample['t1_path']
+            t2_path = sample['t2_path']
+            if not os.path.exists(t1_path):
+                t1_path = os.path.join(self.data_path, sample['t1_path'])
+            if not os.path.exists(t2_path):
+                t2_path = os.path.join(self.data_path, sample['t2_path'])
             if not os.path.exists(t1_path) or not os.path.exists(t2_path):
                 raise FileNotFoundError(f"Missing image files: {t1_path} or {t2_path}")
             

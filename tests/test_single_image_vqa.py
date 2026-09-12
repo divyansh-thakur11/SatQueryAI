@@ -82,3 +82,19 @@ class TestSingleImageVQA(unittest.IsolatedAsyncioTestCase):
         planner = TaskPlanner()
         task_type, reason = planner.plan_task(self.mock_bundle, "what buildings are visible?")
         self.assertEqual(task_type, TaskType.VQA)
+
+    def test_change_vqa_specialist_supported_tasks_regression(self):
+        from services.change_vqa_specialist import ChangeVQASpecialist
+        from services.specialist_registry import SpecialistRegistry
+
+        spec = ChangeVQASpecialist()
+        # Verify supported_tasks can be accessed without AttributeError
+        tasks = spec.supported_tasks
+        self.assertIn(TaskType.CHANGE_VQA, tasks)
+        self.assertNotIn("GENERAL_QA", [t.value for t in tasks if hasattr(t, "value")])
+
+        # Verify SpecialistRegistry.find_specialists does not crash when registered
+        registry = SpecialistRegistry()
+        registry.register(spec)
+        candidates = registry.find_specialists(task=TaskType.VQA, modalities={Modality.OPTICAL}, input_count=1)
+        self.assertIsInstance(candidates, list)

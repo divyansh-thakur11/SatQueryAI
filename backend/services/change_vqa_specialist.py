@@ -70,17 +70,37 @@ class ChangeVQASpecialist(Specialist):
             
         try:
             result = self.adapter.analyze(t1_path, t2_path, query)
+            meta = result.get("metadata", {})
+            meta["execution_status"] = "completed"
+            return SpecialistOutput(
+                answer=result.get("answer"),
+                confidence=None,  # Uncalibrated confidence policy
+                detections=[],
+                masks=[],
+                bounding_boxes=[],
+                classifications=[],
+                spatial_evidence=None,
+                metadata=meta,
+                model_info={
+                    "name": self.name,
+                    "version": self.version,
+                    "model": meta.get("model", "LightweightCDVQA_ResNet18"),
+                    "provenance_status": "AUTHENTIC_DATA_TRAINED" if meta.get("real_dataset_trained") else "SYNTHETIC_CHECKPOINT",
+                    "execution_status": "completed",
+                },
+            )
         except Exception as e:
-            raise RuntimeError(f"ChangeVQA evaluation failed: {str(e)}")
-            
-        return SpecialistOutput(
-            specialist_name=self.name,
-            task=task,
-            raw_result=result,
-            formatted_answer=result["answer"],
-            confidence=result["confidence"],
-            metadata=result["metadata"]
-        )
+            return SpecialistOutput(
+                answer=f"Change VQA analysis unavailable: {str(e)}",
+                confidence=None,
+                metadata={"error": str(e), "execution_status": "failed"},
+                model_info={
+                    "name": self.name,
+                    "version": self.version,
+                    "execution_status": "failed",
+                    "error": str(e),
+                },
+            )
 
     def analyze(self, inputs: List[str], query: str, **kwargs) -> Dict[str, Any]:
         """Legacy helper matching the original interface"""

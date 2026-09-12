@@ -55,6 +55,15 @@ class ResultFusion:
         if len(specialist_outputs) == 1:
             out = specialist_outputs[0]
             model_name = out.model_info.get("name", "unknown_model")
+            meta = dict(out.metadata)
+            meta["specialists"] = {
+                model_name: {
+                    "metadata": dict(out.metadata),
+                    "model_info": dict(out.model_info),
+                    "execution_status": out.metadata.get("execution_status") or out.model_info.get("execution_status", "completed"),
+                    "provenance_status": out.model_info.get("provenance_status") or (out.spatial_evidence.get("provenance_status") if out.spatial_evidence else None),
+                }
+            }
             return FusedResult(
                 answer=out.answer or default_answer,
                 confidence=out.confidence,
@@ -63,7 +72,7 @@ class ResultFusion:
                 bounding_boxes=out.bounding_boxes,
                 classifications=out.classifications,
                 spatial_evidence=out.spatial_evidence,
-                metadata=out.metadata,
+                metadata=meta,
                 specialist_models=[model_name],
             )
 
@@ -76,21 +85,50 @@ class ResultFusion:
         fused_metadata: Dict[str, Any] = {}
         model_names: List[str] = []
         fused_spatial: Dict[str, Any] = {}
+        specialists_meta: Dict[str, Any] = {}
 
         for out in specialist_outputs:
+            m_name = out.model_info.get("name") or out.metadata.get("tool") or "specialist"
+            if m_name not in model_names:
+                model_names.append(m_name)
+
+            # Record namespaced specialist metadata
+            specialists_meta[m_name] = {
+                "metadata": dict(out.metadata),
+                "model_info": dict(out.model_info),
+                "execution_status": out.metadata.get("execution_status") or out.model_info.get("execution_status", "completed"),
+                "provenance_status": out.model_info.get("provenance_status") or (out.spatial_evidence.get("provenance_status") if out.spatial_evidence else None),
+            }
+
             if out.answer:
                 answers.append(out.answer)
             all_detections.extend(out.detections)
             all_masks.extend(out.masks)
             all_boxes.extend(out.bounding_boxes)
             all_classifications.extend(out.classifications)
-            fused_metadata.update(out.metadata)
+
+            # Safe backward-compatible top-level metadata merge:
+            for k, v in out.metadata.items():
+                if k not in fused_metadata or fused_metadata[k] is None:
+                    fused_metadata[k] = v
+                elif isinstance(fused_metadata[k], dict) and isinstance(v, dict):
+                    merged = dict(fused_metadata[k])
+                    for subk, subv in v.items():
+                        if subk not in merged or merged[subk] is None:
+                            merged[subk] = subv
+                    fused_metadata[k] = merged
+                elif v is not None and v != "" and v != [] and v != {}:
+                    # Avoid overwriting existing rich evidence with generic values
+                    if k in ("optical_evidence", "sar_evidence", "fused_evidence", "masks", "spatial_evidence"):
+                        if not fused_metadata.get(k):
+                            fused_metadata[k] = v
+                    else:
+                        fused_metadata[k] = v
+
             if out.spatial_evidence:
                 fused_spatial.update(out.spatial_evidence)
-            m_name = out.model_info.get("name")
-            if m_name and m_name not in model_names:
-                model_names.append(m_name)
 
+        fused_metadata["specialists"] = specialists_meta
         combined_answer = "\n\n".join(answers) if answers else default_answer
 
         return FusedResult(

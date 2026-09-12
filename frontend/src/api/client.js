@@ -46,7 +46,14 @@ export async function queryImage(input, query) {
     bodyPayload = { image_ids: input, query };
   } else if (input && typeof input === "object") {
     if (input.image_ids && input.image_ids.length > 0) {
-      bodyPayload = { image_ids: input.image_ids, input_type: input.input_type || "BI_TEMPORAL", query };
+      bodyPayload = {
+        image_ids: input.image_ids,
+        input_type: input.input_type || (input.mode === "cross_modal" ? "CROSS_MODAL" : "BI_TEMPORAL"),
+        query,
+      };
+      if (input.asset_metadata) {
+        bodyPayload.asset_metadata = input.asset_metadata;
+      }
     } else if (input.image_id) {
       bodyPayload = { image_id: input.image_id, query };
     } else {

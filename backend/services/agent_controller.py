@@ -12,6 +12,7 @@ Orchestrates:
 from __future__ import annotations
 
 import logging
+import os
 import time
 from typing import Any, Dict, List, Optional, Set
 
@@ -25,6 +26,54 @@ from services.specialist_base import Specialist
 from services.specialist_registry import SpecialistRegistry
 
 logger = logging.getLogger(__name__)
+
+
+def _compute_execution_status(
+    selected_count: int,
+    specialist_outputs: List[SpecialistOutput],
+    steps: List[ExecutionStep],
+    errors: List[str],
+) -> str:
+    """
+    Deterministically compute execution status:
+    - "failed": 0 usable outputs produced out of selected specialists, or validation failed.
+    - "partial": At least one specialist succeeded and at least one failed (or errors captured).
+    - "degraded": At least one specialist executed in degraded mode, and no failures.
+    - "completed": All selected specialists succeeded without degradation or errors.
+    """
+    specialist_steps = [
+        s for s in steps
+        if s.tool not in ("InputValidator", "TaskPlanner", "ResultFusion")
+    ]
+    failed_specialists = [
+        s for s in specialist_steps
+        if s.status == "failed"
+    ]
+    successful_specialists = [
+        s for s in specialist_steps
+        if s.status in ("completed", "degraded")
+    ]
+
+    if not successful_specialists:
+        return "failed"
+
+    has_failures = len(failed_specialists) > 0 or len(errors) > 0 or len(specialist_outputs) < selected_count
+
+    has_degraded = any(
+        s.status == "degraded" for s in specialist_steps
+    ) or any(
+        out.metadata.get("execution_status") == "degraded" or
+        out.model_info.get("execution_status") == "degraded" or
+        (out.spatial_evidence and out.spatial_evidence.get("execution_status") == "degraded")
+        for out in specialist_outputs
+    )
+
+    if has_failures:
+        return "partial"
+    elif has_degraded:
+        return "degraded"
+    else:
+        return "completed"
 
 
 class AgentController:
@@ -84,6 +133,9 @@ class AgentController:
                 total_duration_ms=total_duration,
                 warnings=warnings,
                 errors=errors,
+                candidates_considered=[],
+                required_modalities=[],
+                provided_modalities=[a.modality.value for a in bundle.assets] if bundle.assets else [],
             )
             return {
                 "answer": f"Input validation error: {'; '.join(val_result.errors)}",
@@ -107,17 +159,75 @@ class AgentController:
         )
 
         # ── 2. Task Planning ────────────────────────────────────────────────
-        task, plan_rationale = self.planner.plan_task(bundle, query)
-        logger.info("Planned task: %s (%s)", task.value, plan_rationale)
+        plan_start = time.perf_counter()
+        try:
+            task, plan_rationale = self.planner.plan_task(bundle, query)
+            plan_duration = (time.perf_counter() - plan_start) * 1000.0
+            logger.info("Planned task: %s (%s)", task.value, plan_rationale)
+            steps.append(
+                ExecutionStep(
+                    tool="TaskPlanner",
+                    task=task.value,
+                    status="completed",
+                    duration_ms=plan_duration,
+                    outputs_summary=f"Planned task: {task.value}. Rationale: {plan_rationale}. Input: {bundle.input_type.value} ({len(bundle.assets)} asset(s)).",
+                    warnings=[],
+                    errors=[],
+                )
+            )
+        except Exception as plan_exc:
+            plan_duration = (time.perf_counter() - plan_start) * 1000.0
+            logger.exception("Task planning failed: %s", plan_exc)
+            steps.append(
+                ExecutionStep(
+                    tool="TaskPlanner",
+                    task="UNKNOWN",
+                    status="failed",
+                    duration_ms=plan_duration,
+                    outputs_summary=f"Task planning failed: {plan_exc}",
+                    warnings=[],
+                    errors=[str(plan_exc)],
+                )
+            )
+            errors.append(f"Task planning failed: {plan_exc}")
+            total_duration = (time.perf_counter() - start_time) * 1000.0
+            trace = ExecutionTrace(
+                task=TaskType.GENERAL_ANALYSIS,
+                input_type=bundle.input_type,
+                selected_specialists=[],
+                selection_reason="Execution halted due to task planning failure.",
+                steps=steps,
+                execution_status="failed",
+                total_duration_ms=total_duration,
+                warnings=warnings,
+                errors=errors,
+                candidates_considered=[],
+                required_modalities=[],
+                provided_modalities=[a.modality.value for a in bundle.assets] if bundle.assets else [],
+            )
+            return {
+                "answer": f"Task planning error: {plan_exc}",
+                "query_type": "error",
+                "confidence": None,
+                "detections": [],
+                "metadata": {"execution_trace": trace.to_dict()},
+                "execution_trace": trace.to_dict(),
+            }
 
         # ── 3. Specialist Selection ─────────────────────────────────────────
         modalities: Set[Modality] = {a.modality for a in bundle.assets}
+        provided_modalities: List[str] = [m.value for m in modalities]
+        required_modalities: List[str] = [m.value for m in modalities]
+        candidates_considered: List[str] = []
         selected_specialists: List[Specialist] = []
         selection_reason: str = ""
 
+        # Multi-specialist combined change pipeline:
         if "combined" in plan_rationale.lower():
+            candidates_considered = ["changeformer_v6", "changevqa"]
+            required_modalities = ["optical"]
             cd_spec = self.registry.get("changeformer_v6") or self.registry.get("changedetectionspecialist")
-            vqa_spec = self.registry.get("changevqaspecialist")
+            vqa_spec = self.registry.get("changevqa") or self.registry.get("changevqaspecialist")
             if cd_spec and vqa_spec:
                 selected_specialists = [cd_spec, vqa_spec]
                 selection_reason = (
@@ -126,9 +236,9 @@ class AgentController:
                 )
 
         # Multi-specialist Land Cover Classification Pipeline:
-        # LandCoverSpecialist (EuroSAT ResNet18) executes first to produce model evidence.
-        # GeminiSpecialist follows to provide independent visual verification with RS context.
         if not selected_specialists and task == TaskType.LAND_COVER_CLASSIFICATION:
+            candidates_considered = ["landcover_specialist", "gemini_vlm"]
+            required_modalities = ["optical"]
             lc_spec = self.registry.get("landcover_specialist")
             if lc_spec and (not modalities or modalities.issubset(lc_spec.supported_modalities) or Modality.UNKNOWN in lc_spec.supported_modalities):
                 gemini_spec = self.registry.get("gemini_vlm")
@@ -146,22 +256,63 @@ class AgentController:
                         "matching task LAND_COVER_CLASSIFICATION for SINGLE input."
                     )
 
+        # Grounding task routing (preserves Gemini fallback with explicit explanation):
+        if not selected_specialists and task == TaskType.GROUNDING:
+            candidates_considered = ["gemini_vlm"]
+            required_modalities = ["optical"]
+            generalist = self.registry.get("gemini_vlm")
+            if generalist and len(bundle.assets) == 1:
+                selected_specialists = [generalist]
+                selection_reason = (
+                    "No dedicated grounding specialist registered; falling back to generalist provider "
+                    f"'{generalist.name}' for spatial localization/grounding."
+                )
+
+        # VQA deterministic priority:
+        if not selected_specialists and task == TaskType.VQA and len(bundle.assets) == 1:
+            single_vqa = self.registry.get("singleimagevqa") or self.registry.get("SingleImageVQA")
+            gemini = self.registry.get("gemini_vlm")
+            candidates_considered = [s.name for s in [single_vqa, gemini] if s]
+            required_modalities = ["optical"]
+            if single_vqa and (getattr(single_vqa, "use_mock", False) or os.environ.get("PREFER_SPECIALIST_VQA", "").lower() == "true"):
+                selected_specialists = [single_vqa]
+                selection_reason = (
+                    f"Selected dedicated specialist '{single_vqa.name}' for single-image visual question answering."
+                )
+            else:
+                if gemini:
+                    selected_specialists = [gemini]
+                    selection_reason = (
+                        f"Selected generalist provider '{gemini.name}' for single-image visual question answering."
+                    )
+
+        # General candidate matching fallback:
         if not selected_specialists:
             candidates = self.registry.find_specialists(
                 task=task,
                 modalities=modalities,
                 input_count=len(bundle.assets),
             )
+            candidates_considered = [c.name for c in candidates]
+            required_modalities = [m.value for m in modalities]
             if candidates:
-                selected_specialists = [candidates[0]]
-                selection_reason = (
-                    f"Selected specialized provider '{candidates[0].name}' "
-                    f"matching task {task.value} for {bundle.input_type.value} input."
-                )
+                if "multi" in plan_rationale.lower() or "ensemble" in plan_rationale.lower() or "all" in plan_rationale.lower():
+                    selected_specialists = list(candidates)
+                    selection_reason = (
+                        f"Selected multi-specialist ensemble ({', '.join(c.name for c in candidates)}) "
+                        f"matching task {task.value} for {bundle.input_type.value} input."
+                    )
+                else:
+                    selected_specialists = [candidates[0]]
+                    selection_reason = (
+                        f"Selected specialized provider '{candidates[0].name}' "
+                        f"matching task {task.value} for {bundle.input_type.value} input."
+                    )
             else:
-                # Fallback to generalist VLM (e.g. Gemini) for single-image general queries
                 generalist = self.registry.get("gemini_vlm")
                 if generalist and len(bundle.assets) == 1:
+                    if generalist.name not in candidates_considered:
+                        candidates_considered.append(generalist.name)
                     selected_specialists = [generalist]
                     selection_reason = (
                         f"Selected generalist provider '{generalist.name}' as fallback "
@@ -185,6 +336,9 @@ class AgentController:
                 total_duration_ms=total_duration,
                 warnings=warnings,
                 errors=["No suitable specialist found for the requested task and input configuration."],
+                candidates_considered=candidates_considered,
+                required_modalities=required_modalities,
+                provided_modalities=provided_modalities,
             )
             return {
                 "answer": (
@@ -234,7 +388,10 @@ class AgentController:
                 _step_summary = f"Produced: {', '.join(_summary_parts)}." if _summary_parts else "Completed with no primary output."
 
                 step_status = "completed"
-                if output.metadata.get("execution_status") == "degraded":
+                if output.metadata.get("execution_status") == "failed" or output.model_info.get("execution_status") == "failed":
+                    step_status = "failed"
+                    errors.append(f"Specialist '{specialist.name}' reported failure: {output.metadata.get('error') or 'execution failed'}")
+                elif output.metadata.get("execution_status") == "degraded" or output.model_info.get("execution_status") == "degraded":
                     step_status = "degraded"
 
                 step_provenance = (
@@ -270,7 +427,11 @@ class AgentController:
                 )
                 errors.append(f"Specialist '{specialist.name}' execution failed: {exc}")
 
-        if not specialist_outputs:
+        successful_steps = [
+            s for s in steps
+            if s.status in ("completed", "degraded") and s.tool not in ("InputValidator", "TaskPlanner", "ResultFusion")
+        ]
+        if not specialist_outputs or not successful_steps:
             total_duration = (time.perf_counter() - start_time) * 1000.0
             trace = ExecutionTrace(
                 task=task,
@@ -281,10 +442,13 @@ class AgentController:
                 execution_status="failed",
                 total_duration_ms=total_duration,
                 warnings=warnings,
-                errors=errors,
+                errors=errors or ["All selected specialists failed to execute."],
+                candidates_considered=candidates_considered,
+                required_modalities=required_modalities,
+                provided_modalities=provided_modalities,
             )
             return {
-                "answer": f"Specialist execution failed: {'; '.join(errors)}",
+                "answer": f"Specialist execution failed: {'; '.join(errors) if errors else 'All specialists failed.'}",
                 "query_type": task.value.lower(),
                 "confidence": None,
                 "detections": [],
@@ -293,19 +457,60 @@ class AgentController:
             }
 
         # ── 5. Result Fusion ────────────────────────────────────────────────
-        fused: FusedResult = self.fusion.fuse(specialist_outputs)
+        fusion_start = time.perf_counter()
+        fused: FusedResult
+        try:
+            fused = self.fusion.fuse(specialist_outputs)
+            fusion_duration = (time.perf_counter() - fusion_start) * 1000.0
+            steps.append(
+                ExecutionStep(
+                    tool="ResultFusion",
+                    task=task.value,
+                    status="completed",
+                    duration_ms=fusion_duration,
+                    outputs_summary=f"Fused {len(specialist_outputs)} specialist output(s) into consolidated response.",
+                    warnings=[],
+                    errors=[],
+                )
+            )
+        except Exception as fusion_exc:
+            fusion_duration = (time.perf_counter() - fusion_start) * 1000.0
+            logger.exception("Result fusion failed")
+            steps.append(
+                ExecutionStep(
+                    tool="ResultFusion",
+                    task=task.value,
+                    status="failed",
+                    duration_ms=fusion_duration,
+                    outputs_summary="Result fusion failed with exception.",
+                    warnings=[],
+                    errors=[str(fusion_exc)],
+                )
+            )
+            errors.append(f"Result fusion failed: {fusion_exc}")
+            fused = FusedResult(answer=f"Result fusion error: {fusion_exc}")
 
         total_duration = (time.perf_counter() - start_time) * 1000.0
+        final_execution_status = _compute_execution_status(
+            selected_count=len(selected_specialists),
+            specialist_outputs=specialist_outputs,
+            steps=steps,
+            errors=errors,
+        )
+
         trace = ExecutionTrace(
             task=task,
             input_type=bundle.input_type,
             selected_specialists=[s.name for s in selected_specialists],
             selection_reason=selection_reason,
             steps=steps,
-            execution_status="completed",
+            execution_status=final_execution_status,
             total_duration_ms=total_duration,
             warnings=warnings,
             errors=errors,
+            candidates_considered=candidates_considered,
+            required_modalities=required_modalities,
+            provided_modalities=provided_modalities,
         )
 
         combined_metadata = dict(fused.metadata)

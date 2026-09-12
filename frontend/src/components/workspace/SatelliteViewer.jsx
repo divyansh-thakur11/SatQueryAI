@@ -39,17 +39,41 @@ export default function SatelliteViewer({ uploadInfo, analysisResult }) {
         <div className="frame-corner bottom-right"></div>
 
         {/* Main View */}
-        {isBiTemporal ? (
+        {uploadInfo.mode === 'cross_modal' ? (
+          <div className="bitemporal-view crossmodal-view">
+            <div className="split-side optical-side">
+              <span className="split-label tech-label">OPTICAL</span>
+              {uploadInfo.opticalInfo?.image_id ? (
+                <img src={imageUrl(uploadInfo.opticalInfo.image_id)} alt="Optical Sensor" />
+              ) : (
+                <div className="slot-empty-preview">
+                  <span className="tech-label">Awaiting Optical Upload</span>
+                </div>
+              )}
+            </div>
+            <div className="split-divider"></div>
+            <div className="split-side sar-side">
+              <span className="split-label tech-label">SAR / RADAR BACKSCATTER</span>
+              {uploadInfo.sarInfo?.image_id ? (
+                <img src={imageUrl(uploadInfo.sarInfo.image_id)} alt="SAR Sensor" />
+              ) : (
+                <div className="slot-empty-preview">
+                  <span className="tech-label">Awaiting SAR Upload</span>
+                </div>
+              )}
+            </div>
+          </div>
+        ) : isBiTemporal ? (
           <div className="bitemporal-view">
             {/* Split screen simulation */}
             <div className="split-side before-side">
                <span className="split-label tech-label">IMAGE A (T1)</span>
-               <img src={imageUrl(uploadInfo.beforeInfo.image_id)} alt="T1" />
+               <img src={imageUrl(uploadInfo.beforeInfo?.image_id)} alt="T1" />
             </div>
             <div className="split-divider"></div>
             <div className="split-side after-side">
                <span className="split-label tech-label">IMAGE B (T2)</span>
-               <img src={imageUrl(uploadInfo.afterInfo.image_id)} alt="T2" />
+               <img src={imageUrl(uploadInfo.afterInfo?.image_id)} alt="T2" />
             </div>
           </div>
         ) : (

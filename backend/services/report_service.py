@@ -156,11 +156,18 @@ class ReportService:
         # Extract Optical-SAR evidence if present
         optical_sar_evidence = None
         fused_ev = metadata.get("fused_evidence")
-        if fused_ev or any("optical_sar" in str(s.get("tool", "")).lower() for s in execution_trace.get("steps", [])):
+        if (
+            fused_ev
+            or metadata.get("optical_evidence")
+            or metadata.get("sar_evidence")
+            or any("optical_sar" in str(s.get("tool", "")).lower() for s in execution_trace.get("steps", []))
+        ):
+            opt_ev = (fused_ev.get("optical_evidence") if fused_ev else None) or metadata.get("optical_evidence")
+            sar_ev = (fused_ev.get("sar_evidence") if fused_ev else None) or metadata.get("sar_evidence")
             optical_sar_evidence = {
-                "status": "available" if fused_ev else "unspecified",
-                "optical_evidence": fused_ev.get("optical_evidence") if fused_ev else None,
-                "sar_evidence": fused_ev.get("sar_evidence") if fused_ev else None,
+                "status": "available" if (fused_ev or opt_ev or sar_ev) else "unspecified",
+                "optical_evidence": opt_ev,
+                "sar_evidence": sar_ev,
                 "modality_alignment": "Bitemporal/Cross-Modal aligned optical and SAR data.",
             }
 
@@ -472,9 +479,29 @@ class ReportService:
 
         # Optical-SAR or Change Evidence if present
         osar = audit_data["specialist_evidence"].get("optical_sar_specialist")
-        if osar and osar.get("status") == "available":
-            elements.append(Paragraph("<b>Cross-Modal Optical-SAR Analysis:</b> Multisensor fusion executed across synchronized optical and radar channels.", body_style))
-            elements.append(Spacer(1, 4))
+        if osar and (osar.get("status") == "available" or osar.get("optical_evidence") or osar.get("sar_evidence")):
+            elements.append(Paragraph("<b>Cross-Modal Optical-SAR Evidence:</b>", bold_body_style))
+            osar_rows = [
+                [Paragraph("<b>Channel</b>", table_header_style), Paragraph("<b>Sensor Type</b>", table_header_style), Paragraph("<b>Observation Characteristics</b>", table_header_style)]
+            ]
+            opt_ev = osar.get("optical_evidence") or {}
+            sar_ev = osar.get("sar_evidence") or {}
+            opt_file = opt_ev.get("filename") or "Optical Channel"
+            sar_file = sar_ev.get("filename") or "SAR Channel"
+            opt_desc = f"Spectral reflectance ({opt_ev.get('dimensions', 'N/A')}), Visible ground features"
+            sar_desc = f"Microwave backscatter ({sar_ev.get('dimensions', 'N/A')}), Structural double-bounce, surface roughness"
+            osar_rows.append([Paragraph(f"<b>Optical</b> ({opt_file})", table_cell_style), Paragraph("Multispectral / Optical", table_cell_style), Paragraph(opt_desc, table_cell_style)])
+            osar_rows.append([Paragraph(f"<b>SAR</b> ({sar_file})", table_cell_style), Paragraph("Synthetic Aperture Radar", table_cell_style), Paragraph(sar_desc, table_cell_style)])
+            t_osar = Table(osar_rows, colWidths=[160, 140, 240])
+            t_osar.setStyle(
+                TableStyle([
+                    ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#F1F5F9")),
+                    ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#CBD5E1")),
+                    ("PADDING", (0, 0), (-1, -1), 3),
+                ])
+            )
+            elements.append(t_osar)
+            elements.append(Spacer(1, 6))
 
         chg = audit_data["specialist_evidence"].get("change_analysis")
         if chg and chg.get("changed_percentage") is not None:

@@ -125,10 +125,29 @@ class GeminiProvider(VisionModelProvider):
                 "google-genai is not installed. Run: pip install google-genai"
             ) from exc
 
-        self._client = genai.Client(api_key=api_key.strip())
+        self._api_key = api_key.strip()
+        self._client = genai.Client(api_key=self._api_key)
+        self._client_loop = None
+        try:
+            import asyncio
+            self._client_loop = asyncio.get_running_loop()
+        except RuntimeError:
+            pass
         self._types = genai_types
         self._model_name = model_name
         logger.info("GeminiProvider ready — model: %s", model_name)
+
+    def _get_client(self):
+        import asyncio
+        try:
+            loop = asyncio.get_running_loop()
+            if self._client_loop is None or self._client_loop != loop or loop.is_closed():
+                from google import genai
+                self._client = genai.Client(api_key=self._api_key)
+                self._client_loop = loop
+        except RuntimeError:
+            pass
+        return self._client
 
     async def analyze(
         self,
@@ -155,7 +174,8 @@ class GeminiProvider(VisionModelProvider):
         )
 
         try:
-            response = await self._client.aio.models.generate_content(
+            client = self._get_client()
+            response = await client.aio.models.generate_content(
                 model=self._model_name,
                 contents=[image_part, query],
                 config=config,
@@ -203,7 +223,8 @@ class GeminiProvider(VisionModelProvider):
         )
 
         try:
-            response = await self._client.aio.models.generate_content(
+            client = self._get_client()
+            response = await client.aio.models.generate_content(
                 model=self._model_name,
                 contents=[*image_parts, query],
                 config=config,

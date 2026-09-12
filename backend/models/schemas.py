@@ -43,6 +43,9 @@ class QueryRequest(BaseModel):
             # Normalize single image_id into image_ids if image_ids not given
             if img_id and not img_ids:
                 data["image_ids"] = [img_id]
+            q = data.get("query")
+            if q is not None and not str(q).strip():
+                raise ValueError("Query cannot be empty or whitespace only.")
         return data
 
 

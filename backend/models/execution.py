@@ -83,10 +83,13 @@ class ExecutionTrace:
     selected_specialists: List[str]
     selection_reason: str
     steps: List[ExecutionStep] = field(default_factory=list)
-    execution_status: str = "completed"  # "completed", "failed", "partial"
+    execution_status: str = "completed"  # "completed", "failed", "partial", "degraded"
     total_duration_ms: float = 0.0
     warnings: List[str] = field(default_factory=list)
     errors: List[str] = field(default_factory=list)
+    candidates_considered: List[str] = field(default_factory=list)
+    required_modalities: List[str] = field(default_factory=list)
+    provided_modalities: List[str] = field(default_factory=list)
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -94,9 +97,12 @@ class ExecutionTrace:
             "input_type": self.input_type.value,
             "selected_specialists": self.selected_specialists,
             "selection_reason": self.selection_reason,
+            "steps": [s.to_dict() for s in self.steps],
             "execution_status": self.execution_status,
             "total_duration_ms": round(self.total_duration_ms, 2),
-            "steps": [s.to_dict() for s in self.steps],
             "warnings": self.warnings,
             "errors": self.errors,
+            "candidates_considered": self.candidates_considered,
+            "required_modalities": self.required_modalities,
+            "provided_modalities": self.provided_modalities,
         }

@@ -44,18 +44,18 @@ try:
 except Exception as _cd_exc:
     logger.warning("ChangeDetectionSpecialist registration failed: %s", _cd_exc)
 
+# Phase 3B: Register ChangeVQASpecialist
 try:
     _registry_singleton.register(ChangeVQASpecialist())
 except Exception as _vqa_exc:
     logger.warning("ChangeVQASpecialist registration failed: %s", _vqa_exc)
 
+# Phase 5: Register SingleImageVQASpecialist
 try:
-    # Use mock by default since no real model exists, or check env variable.
     use_mock = os.environ.get("USE_MOCK_SINGLE_IMAGE_VQA", "false").lower() == "true"
     _registry_singleton.register(SingleImageVQASpecialist(use_mock=use_mock))
 except Exception as _svqa_exc:
     logger.warning("SingleImageVQASpecialist registration failed: %s", _svqa_exc)
-
 _agent_controller_singleton: AgentController = AgentController(registry=_registry_singleton)
 
 

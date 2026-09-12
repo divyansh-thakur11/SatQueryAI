@@ -25,7 +25,7 @@ from __future__ import annotations
 import abc
 import logging
 from pathlib import Path
-from typing import Any, Dict
+from typing import Any, Dict, List, Optional, Tuple
 
 logger = logging.getLogger(__name__)
 
@@ -55,6 +55,21 @@ class VisionModelProvider(abc.ABC):
         Must raise on any model-side error. Must NOT return fabricated answers
         when the real model is unavailable.
         """
+
+    async def analyze_multiple(
+        self,
+        images: List[Tuple[bytes, str]],
+        query: str,
+        query_type: str,
+    ) -> Dict[str, Any]:
+        """
+        Send multiple images + query to the model and return a result dict.
+        Default fallback analyzes the first image if multi-image is not overridden.
+        """
+        if not images:
+            raise ValueError("At least one image must be provided to analyze_multiple.")
+        return await self.analyze(images[0][0], images[0][1], query, query_type)
+
 
 
 # ── System prompt ──────────────────────────────────────────────────────────────
@@ -161,6 +176,56 @@ class GeminiProvider(VisionModelProvider):
             },
         }
 
+    async def analyze_multiple(
+        self,
+        images: List[Tuple[bytes, str]],
+        query: str,
+        query_type: str,
+    ) -> Dict[str, Any]:
+        """
+        Call Gemini with multiple image parts and the user's query.
+        """
+        if not images:
+            raise ValueError("At least one image must be provided to analyze_multiple.")
+
+        image_parts = [
+            self._types.Part.from_bytes(
+                data=img_bytes,
+                mime_type=mime_type,
+            )
+            for img_bytes, mime_type in images
+        ]
+
+        config = self._types.GenerateContentConfig(
+            system_instruction=_SYSTEM_PROMPT,
+            temperature=0.2,
+            max_output_tokens=1024,
+        )
+
+        try:
+            response = await self._client.aio.models.generate_content(
+                model=self._model_name,
+                contents=[*image_parts, query],
+                config=config,
+            )
+            answer = response.text.strip()
+        except Exception as exc:
+            logger.exception("Gemini API call failed for multi-image query_type=%s", query_type)
+            raise RuntimeError(
+                f"Gemini API error ({type(exc).__name__}): {exc}"
+            ) from exc
+
+        return {
+            "answer": answer,
+            "metadata": {
+                "provider": "gemini",
+                "model": self._model_name,
+                "query_type": query_type,
+                "image_count": len(images),
+            },
+        }
+
+
 
 # ── Mock provider ──────────────────────────────────────────────────────────────
 
@@ -220,6 +285,28 @@ class MockProvider(VisionModelProvider):
             },
         }
 
+    async def analyze_multiple(
+        self,
+        images: List[Tuple[bytes, str]],
+        query: str,
+        query_type: str,
+    ) -> Dict[str, Any]:
+        logger.warning(
+            "MockProvider active — responses are NOT based on uploaded images. "
+            "Set VISION_PROVIDER=gemini to enable real analysis."
+        )
+        answer = self._RESPONSES.get(query_type, self._RESPONSES["general_question"])
+        return {
+            "answer": answer,
+            "metadata": {
+                "provider": "mock",
+                "query_type": query_type,
+                "image_count": len(images),
+                "warning": "Mock mode — responses are NOT grounded in the image.",
+            },
+        }
+
+
 
 # ── Provider factory ───────────────────────────────────────────────────────────
 
@@ -272,17 +359,19 @@ class VisionService:
 
     async def answer_query(
         self,
-        image_path: Path,
-        query: str,
-        query_type: str,
+        image_path: Optional[Path] = None,
+        query: str = "",
+        query_type: str = "general_analysis",
+        image_paths: Optional[List[Path]] = None,
     ) -> Dict[str, Any]:
         """
-        Pre-process the image and call the underlying provider.
+        Pre-process the image(s) and call the underlying provider.
 
         Args:
-            image_path:  Absolute path to the stored image file.
+            image_path:  Absolute path to single image file (backward compatibility).
             query:       Natural-language question from the user.
             query_type:  Intent category returned by QueryRouter.
+            image_paths: Optional list of paths for multi-image input.
 
         Returns:
             {"answer": str, "metadata": dict}
@@ -293,8 +382,15 @@ class VisionService:
         """
         from services.image_processor import prepare_for_inference
 
-        image_bytes, mime_type = prepare_for_inference(image_path)
-        return await self._provider.analyze(image_bytes, mime_type, query, query_type)
+        if image_paths and len(image_paths) > 1:
+            images = [prepare_for_inference(p) for p in image_paths]
+            return await self._provider.analyze_multiple(images, query, query_type)
+        else:
+            target_path = image_path or (image_paths[0] if image_paths else None)
+            if not target_path:
+                raise ValueError("Either image_path or image_paths must be provided.")
+            image_bytes, mime_type = prepare_for_inference(target_path)
+            return await self._provider.analyze(image_bytes, mime_type, query, query_type)
 
 
 def create_vision_service() -> VisionService:

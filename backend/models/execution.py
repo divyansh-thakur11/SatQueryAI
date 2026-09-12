@@ -54,9 +54,10 @@ class ExecutionStep:
     outputs_summary: Optional[str] = None
     warnings: List[str] = field(default_factory=list)
     errors: List[str] = field(default_factory=list)
+    provenance: Optional[str] = None
 
     def to_dict(self) -> Dict[str, Any]:
-        return {
+        d = {
             "tool": self.tool,
             "task": self.task,
             "status": self.status,
@@ -65,6 +66,9 @@ class ExecutionStep:
             "warnings": self.warnings,
             "errors": self.errors,
         }
+        if self.provenance is not None:
+            d["provenance"] = self.provenance
+        return d
 
 
 @dataclass

@@ -63,6 +63,13 @@ try:
 except Exception as _osar_exc:
     logger.warning("OpticalSARSpecialist registration failed: %s", _osar_exc)
 
+# Stage 2: Register LandCoverSpecialist (EuroSAT-adapted ResNet18)
+try:
+    from services.landcover_specialist import LandCoverSpecialist
+    _registry_singleton.register(LandCoverSpecialist())
+except Exception as _lc_exc:
+    logger.warning("LandCoverSpecialist registration failed: %s", _lc_exc)
+
 _agent_controller_singleton: AgentController = AgentController(registry=_registry_singleton)
 
 

@@ -205,42 +205,46 @@ class OpticalSARSpecialist(Specialist):
 
         # ── 3. Language Grounding / VLM Multimodal Reasoning ───────────────
         joint_prompt = (
-            f"Cross-Modal Optical + SAR Analysis Request:\n"
+            f"You are analyzing two co-registered satellite images of the same geographic region:\n\n"
+            f"• IMAGE 1 = Optical / multispectral observation\n"
+            f"  - File: {optical_asset.filename}\n"
+            f"  - Supporting Raster Metadata: {optical_ev['dimensions']}, {optical_ev['bands']} bands, CRS: {optical_ev['crs']}\n"
+            f"  - Characteristics: Spectral reflectance, visible ground colors, vegetation index, and land cover patterns.\n\n"
+            f"• IMAGE 2 = SAR / radar backscatter observation\n"
+            f"  - File: {sar_asset.filename}\n"
+            f"  - Supporting Raster Metadata: {sar_ev['dimensions']}, {sar_ev['bands']} bands, CRS: {sar_ev['crs']}\n"
+            f"  - Characteristics: Microwave radar backscatter, structural double-bounce (vertical built-up structures), specular low backscatter (calm water surface), cloud penetration.\n\n"
             f"User Question: '{query}'\n\n"
-            f"MODALITY 1 (OPTICAL SATELLITE IMAGE):\n"
-            f"- File: {optical_asset.filename} ({optical_ev['dimensions']}, {optical_ev['bands']} bands)\n"
-            f"- Characteristics: Spectral reflectance, visible ground colors, vegetation index & land cover patterns.\n\n"
-            f"MODALITY 2 (SYNTHETIC APERTURE RADAR - SAR IMAGE):\n"
-            f"- File: {sar_asset.filename} ({sar_ev['dimensions']}, {sar_ev['bands']} bands)\n"
-            f"- Characteristics: Radar microwave backscatter, structural double-bounce (built-up areas), specular low backscatter (water surface), cloud penetration.\n\n"
-            f"Instructions:\n"
-            f"1. Evaluate BOTH modalities to answer the query.\n"
-            f"2. Explicitly separate observations from OPTICAL imagery vs SAR imagery.\n"
-            f"3. Explain how SAR microwave backscatter complements optical spectral observation (e.g. confirming built-up double-bounce or water boundaries regardless of clouds/shadows).\n"
-            f"4. Provide a unified, grounded conclusion."
+            f"Analysis Requirements:\n"
+            f"1. Visually inspect both IMAGE 1 (Optical) and IMAGE 2 (SAR).\n"
+            f"2. Explicitly distinguish observations from IMAGE 1 (Optical) vs IMAGE 2 (SAR).\n"
+            f"3. Reason jointly about both observations and identify complementary evidence (e.g., how SAR radar backscatter validates or clarifies features visible in the optical image, such as structural density or water boundaries).\n"
+            f"4. Provide a unified, grounded remote sensing conclusion answering the user question."
         )
 
         answer: str = ""
         vlm_model_info: Dict[str, Any] = {}
+        execution_status: str = "completed"
 
         if self._vision_service is not None:
             try:
-                # Pass primary optical image to vision service with dual-modality structured prompt
+                # Pass BOTH visual inputs (optical + SAR) to the multimodal vision service
                 vlm_result = await self._vision_service.answer_query(
-                    image_path=optical_asset.file_path,
+                    image_paths=[optical_asset.file_path, sar_asset.file_path],
                     query=joint_prompt,
                     query_type="optical_sar_analysis"
                 )
                 answer = vlm_result.get("answer", "")
                 vlm_model_info = vlm_result.get("metadata", {})
+                if vlm_model_info.get("status") == "failed":
+                    execution_status = "failed"
+                else:
+                    execution_status = "completed"
             except Exception as exc:
-                logger.warning("VLM call failed for OpticalSARSpecialist, generating evidence fallback: %s", exc)
-                answer = (
-                    f"Optical-SAR Joint Analysis for '{query}':\n\n"
-                    f"• Optical Branch ({optical_asset.filename}): Provides spectral reflectance and visual color context for land cover and surface features.\n"
-                    f"• SAR Branch ({sar_asset.filename}): Provides microwave backscatter structural data, highlighting double-bounce urban structures and specular water reflection.\n"
-                    f"• Combined Evidence: The complementary optical-SAR pair enables robust feature identification across cloud cover and lighting variations."
-                )
+                logger.error("VLM call failed for OpticalSARSpecialist: %s", exc)
+                execution_status = "failed"
+                answer = f"Optical-SAR joint multimodal analysis failed: {str(exc)}"
+                vlm_model_info = {"status": "failed", "error": str(exc), "provider": "multimodal_vlm"}
         else:
             answer = (
                 f"Optical-SAR Joint Analysis for '{query}':\n\n"
@@ -248,6 +252,8 @@ class OpticalSARSpecialist(Specialist):
                 f"• SAR Evidence ({sar_asset.filename}): Microwave radar backscatter, structural double-bounce and surface roughness ({sar_ev['dimensions']}).\n"
                 f"• Joint Synthesis: Optical spectral imagery identifies land cover types while SAR radar backscatter verifies structural density and surface moisture."
             )
+            vlm_model_info = {"status": "degraded", "mode": "offline_raster_evidence_only"}
+            execution_status = "completed"
 
         total_elapsed_ms = (time.perf_counter() - exec_start) * 1000.0
 
@@ -266,13 +272,15 @@ class OpticalSARSpecialist(Specialist):
                 "optical_evidence": optical_ev,
                 "sar_evidence": sar_ev,
                 "fused_evidence": fused_evidence,
-                "execution_status": "completed",
+                "execution_status": execution_status,
                 "evidence_available": True,
-                "execution_duration_ms": round(total_elapsed_ms, 2)
+                "execution_duration_ms": round(total_elapsed_ms, 2),
+                **({"error": vlm_model_info.get("error")} if execution_status == "failed" else {})
             },
             model_info={
                 "name": self.name,
                 "version": self.version,
+                "status": execution_status,
                 "fusion_type": "evidence_level_dual_branch",
                 "optical_branch": "spectral_reflectance_analysis",
                 "sar_branch": "radar_backscatter_structure_analysis",

@@ -28,7 +28,6 @@ class QueryType(str, Enum):
     GENERAL_QUESTION = "general_question"
 
 
-# Keyword patterns mapped to legacy query types (order matters — first match wins)
 _PATTERNS: List[Tuple[QueryType, List[str]]] = [
     (
         QueryType.CHANGE_DETECTION,
@@ -39,14 +38,21 @@ _PATTERNS: List[Tuple[QueryType, List[str]]] = [
         ["how many", "count", "number of", "quantif"],
     ),
     (
+        QueryType.CLASSIFICATION,
+        [
+            "classify this scene", "dominant scene type", "dominant land cover",
+            "land cover", "land-cover", "land use", "land-use",
+            "what type of area", "type of area", "urban or rural",
+            "classify", "classification", "category", "what kind",
+            "vegetation", "forest", "agriculture", "crop", "urban",
+            "residential", "industrial", "highway", "pasture", "river",
+            "water body", "sea/lake",
+        ],
+    ),
+    (
         QueryType.OBJECT_QUESTION,
         ["what objects", "what structures", "what buildings", "what vehicles",
          "object", "detect", "identify", "locate", "find", "spot", "visible"],
-    ),
-    (
-        QueryType.CLASSIFICATION,
-        ["classify", "classification", "land use", "land-use", "land cover",
-         "urban or rural", "category", "type of area", "what kind"],
     ),
     (
         QueryType.DESCRIPTION,

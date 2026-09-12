@@ -1,12 +1,13 @@
 import { useState } from "react";
-import { queryImage } from "../../api/client";
-import { Send, Terminal, Sparkles, CheckCircle2, AlertTriangle } from "lucide-react";
+import { queryImage, downloadReport } from "../../api/client";
+import { Send, Terminal, Sparkles, CheckCircle2, AlertTriangle, FileText, FileJson } from "lucide-react";
 
 export default function AIQueryPanel({ uploadInfo, onResult }) {
   const [query, setQuery] = useState("");
   const [state, setState] = useState("idle");
   const [localResult, setLocalResult] = useState(null);
   const [error, setError] = useState(null);
+  const [downloading, setDownloading] = useState(null);
 
   const imageReady = Boolean(uploadInfo?.image_id || (uploadInfo?.image_ids && uploadInfo.image_ids.length > 0));
 
@@ -26,6 +27,35 @@ export default function AIQueryPanel({ uploadInfo, onResult }) {
     } catch (err) {
       setError(err.message || "Analysis failed.");
       setState("error");
+    }
+  };
+
+  const handleDownloadReport = async (format) => {
+    if (!localResult) return;
+    setDownloading(format);
+    try {
+      const blob = await downloadReport(
+        {
+          query: query || "Remote-Sensing Intelligence Query",
+          response: localResult,
+          format: format,
+          asset_info: uploadInfo ? (Array.isArray(uploadInfo) ? uploadInfo : [uploadInfo]) : [],
+        },
+        format
+      );
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `satquery_${format}_report_${Date.now()}.${format}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error("Report download error:", err);
+      alert(`Report download failed: ${err.message}`);
+    } finally {
+      setDownloading(null);
     }
   };
 
@@ -79,8 +109,21 @@ export default function AIQueryPanel({ uploadInfo, onResult }) {
                 <CheckCircle2 className="text-success" size={18} />
                 <span className="tech-label">ANALYSIS COMPLETE</span>
               </div>
-              <span className="confidence-badge">
-                {(localResult.confidence ? (localResult.confidence * 100).toFixed(1) : 94.2)}% CONF
+              <span className={`confidence-badge ${typeof localResult.confidence === 'number' ? 'calibrated' : 'uncalibrated'}`}>
+                {(() => {
+                  const conf = localResult.confidence;
+                  const status = localResult.metadata?.confidence_status || 
+                                 (localResult.metadata?.model_info?.calibrated_confidence === false ? "UNCALIBRATED" : null) ||
+                                 localResult.metadata?.confidence_type;
+                  if (typeof conf === 'number' && !isNaN(conf)) {
+                    const pct = (conf * 100).toFixed(1);
+                    return `${pct}% CONF${status ? ` (${status.toUpperCase()})` : ''}`;
+                  }
+                  if (status) {
+                    return status.toUpperCase();
+                  }
+                  return "UNCALIBRATED";
+                })()}
               </span>
             </div>
             
@@ -92,10 +135,37 @@ export default function AIQueryPanel({ uploadInfo, onResult }) {
               <span className="tech-label">AI EXPLANATION</span>
               <ul className="evidence-list">
                 <li><Sparkles size={14}/> Visual features extracted via {localResult.metadata?.provider || 'model'}</li>
-                {localResult.metadata?.spatial_evidence && (
-                  <li><Terminal size={14}/> {localResult.metadata.spatial_evidence.changed_pct?.toFixed(2)}% changed area detected</li>
+                {localResult.metadata?.spatial_evidence?.changed_pct !== undefined && (
+                  <li><Terminal size={14}/> {localResult.metadata.spatial_evidence.changed_pct.toFixed(2)}% changed area detected</li>
+                )}
+                {localResult.spatial_evidence?.predicted_class && (
+                  <li>
+                    <Sparkles size={14}/> 
+                    RS Model Probability: {(localResult.spatial_evidence.prediction_probability * 100).toFixed(1)}% ({localResult.spatial_evidence.predicted_class} — {localResult.spatial_evidence.provenance_status || 'AUTHENTIC_DATA_TRAINED'})
+                  </li>
                 )}
               </ul>
+            </div>
+
+            <div className="report-actions">
+              <button 
+                className="report-btn report-btn-json"
+                onClick={() => handleDownloadReport("json")}
+                disabled={downloading !== null}
+                title="Download complete auditable JSON record"
+              >
+                <FileJson size={14} />
+                {downloading === "json" ? "Exporting JSON..." : "Download JSON Report"}
+              </button>
+              <button 
+                className="report-btn report-btn-pdf"
+                onClick={() => handleDownloadReport("pdf")}
+                disabled={downloading !== null}
+                title="Download professional PDF technical report"
+              >
+                <FileText size={14} />
+                {downloading === "pdf" ? "Generating PDF..." : "Download PDF Report"}
+              </button>
             </div>
           </div>
         )}

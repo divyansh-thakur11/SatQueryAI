@@ -29,6 +29,7 @@ if str(backend_dir) not in sys.path:
 from config import settings
 from api.upload import router as upload_router
 from api.query import router as query_router
+from api.report import router as report_router
 
 # ── Logging ───────────────────────────────────────────────────────────────────
 logging.basicConfig(
@@ -61,6 +62,7 @@ app.add_middleware(
 # ── Routers ───────────────────────────────────────────────────────────────────
 app.include_router(upload_router, prefix="/api", tags=["Upload"])
 app.include_router(query_router, prefix="/api", tags=["Query"])
+app.include_router(report_router, prefix="/api", tags=["Report"])
 
 
 # ── Health check ──────────────────────────────────────────────────────────────

@@ -248,6 +248,7 @@ button:disabled { cursor: not-allowed; opacity: 0.5; }
 .result-header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 12px; border-bottom: 1px solid var(--border-subtle); }
 .result-title { display: flex; align-items: center; gap: 8px; }
 .confidence-badge { font-family: var(--font-mono); font-size: 0.7rem; background: rgba(74, 222, 128, 0.1); color: var(--accent-success); padding: 4px 8px; border-radius: 4px; }
+.confidence-badge.uncalibrated { background: rgba(251, 191, 36, 0.12); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.3); }
 .result-answer { font-size: 0.95rem; line-height: 1.6; }
 .result-evidence { background: var(--bg-elevated); padding: 12px; border-radius: var(--radius-sm); display: flex; flex-direction: column; gap: 8px; }
 .evidence-list { list-style: none; display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
@@ -295,3 +296,48 @@ button:disabled { cursor: not-allowed; opacity: 0.5; }
 /* Loader Spinner */
 .spinner { width: 16px; height: 16px; border: 2px solid var(--border-subtle); border-top-color: var(--text-primary); border-radius: 50%; animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* Report Download Actions */
+.report-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+  flex-wrap: wrap;
+}
+
+.report-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-active);
+  color: var(--text-primary);
+}
+
+.report-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: var(--accent-primary);
+  color: var(--accent-primary);
+}
+
+.report-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.report-btn-pdf {
+  border-color: rgba(2, 132, 199, 0.4);
+}
+
+.report-btn-json {
+  border-color: rgba(13, 148, 136, 0.4);
+}

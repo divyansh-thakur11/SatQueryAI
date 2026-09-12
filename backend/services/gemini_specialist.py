@@ -38,11 +38,13 @@ class GeminiSpecialist(Specialist):
     @property
     def supported_tasks(self) -> Set[TaskType]:
         # Generalist VLM: handles natural language questions, captioning/descriptions, and general analysis.
-        # Dedicated tasks like Land Cover, Change Detection, and Optical-SAR remain pluggable for dedicated models.
+        # Dedicated tasks like Land Cover, Change Detection, and Optical-SAR remain pluggable for dedicated models,
+        # but Gemini can participate alongside dedicated specialists as a multimodal visual verifier.
         return {
             TaskType.VQA,
             TaskType.CAPTIONING,
             TaskType.GENERAL_ANALYSIS,
+            TaskType.LAND_COVER_CLASSIFICATION,
         }
 
     @property
@@ -76,10 +78,35 @@ class GeminiSpecialist(Specialist):
             legacy_query_type = "description"
         elif task == TaskType.VQA:
             legacy_query_type = "object_question"
+        elif task == TaskType.LAND_COVER_CLASSIFICATION:
+            legacy_query_type = "classification"
+
+        # Inject supporting model evidence from previous specialist (e.g. LandCoverSpecialist)
+        # Strictly treated as supporting context, NEVER as ground truth.
+        effective_query = query
+        if context and context.get("supporting_model_evidence"):
+            ev = context["supporting_model_evidence"]
+            if ev.get("execution_status") == "completed":
+                pred_cls = ev.get("predicted_class", "unknown")
+                pred_prob = ev.get("prediction_probability")
+                top_preds = ev.get("top_predictions", [])
+                top_str = ", ".join(
+                    f"{p.get('class', '')} ({p.get('prediction_probability', 0):.1%})"
+                    for p in top_preds[:3]
+                )
+                prob_str = f"{pred_prob:.1%}" if pred_prob is not None else "N/A"
+                evidence_prompt = (
+                    f"\n\nContext: An adapted remote-sensing classifier produced the following model evidence.\n"
+                    f"- Predicted Class: {pred_cls}\n"
+                    f"- RS Model Probability: {prob_str}\n"
+                    f"- Top Predictions: {top_str}\n"
+                    f"Treat this as supporting evidence and independently assess the image."
+                )
+                effective_query = f"{query}{evidence_prompt}"
 
         result = await self._vision_service.answer_query(
             image_path=asset.file_path,
-            query=query,
+            query=effective_query,
             query_type=legacy_query_type,
         )
 

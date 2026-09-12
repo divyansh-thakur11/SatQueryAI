@@ -85,3 +85,24 @@ export async function checkHealth() {
   const res = await fetch(`${BASE_URL}/health`);
   return res.json();
 }
+
+/**
+ * Download an auditable analysis report in JSON or PDF format.
+ * @param {object} payload - { query, response, format, asset_info }
+ * @param {string} format - "pdf" or "json"
+ * @returns {Promise<Blob>}
+ */
+export async function downloadReport(payload, format = "pdf") {
+  const res = await fetch(`${BASE_URL}/api/report?format=${format}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ...payload, format }),
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: "Report generation failed" }));
+    throw new Error(err.detail || `Report download failed (HTTP ${res.status})`);
+  }
+
+  return res.blob();
+}

@@ -51,8 +51,19 @@ class QueryResponse(BaseModel):
     query_type: str = Field(..., description="Classified query / task category")
     confidence: Optional[float] = Field(None, description="Confidence score (null when unavailable)")
     detections: List[Any] = Field(default_factory=list, description="Object detections (null/empty when unavailable)")
+    classifications: List[Any] = Field(default_factory=list, description="Classification predictions with probabilities")
+    spatial_evidence: Optional[Dict[str, Any]] = Field(None, description="Structured spatial and specialist evidence")
     metadata: Dict[str, Any] = Field(default_factory=dict, description="Extra metadata and execution trace")
     execution_trace: Optional[Dict[str, Any]] = Field(None, description="Auditable execution trace for ISRO compliance")
+
+
+# ── Report ───────────────────────────────────────────────────────────────────
+
+class ReportRequest(BaseModel):
+    query: str = Field(..., description="The user query associated with the analysis")
+    response: Dict[str, Any] = Field(..., description="The QueryResponse dictionary to audit")
+    format: Optional[str] = Field("pdf", description="Report format: 'pdf' or 'json'")
+    asset_info: Optional[List[Dict[str, Any]]] = Field(default_factory=list, description="Optional input asset metadata")
 
 
 # ── Error ────────────────────────────────────────────────────────────────────

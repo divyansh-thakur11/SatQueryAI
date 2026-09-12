@@ -125,6 +125,27 @@ class AgentController:
                     "for combined spatial change mapping and semantic Change VQA."
                 )
 
+        # Multi-specialist Land Cover Classification Pipeline:
+        # LandCoverSpecialist (EuroSAT ResNet18) executes first to produce model evidence.
+        # GeminiSpecialist follows to provide independent visual verification with RS context.
+        if not selected_specialists and task == TaskType.LAND_COVER_CLASSIFICATION:
+            lc_spec = self.registry.get("landcover_specialist")
+            if lc_spec and (not modalities or modalities.issubset(lc_spec.supported_modalities) or Modality.UNKNOWN in lc_spec.supported_modalities):
+                gemini_spec = self.registry.get("gemini_vlm")
+                if gemini_spec:
+                    selected_specialists = [lc_spec, gemini_spec]
+                    selection_reason = (
+                        "Selected multi-stage land-cover classification pipeline "
+                        "(LandCoverSpecialist + GeminiSpecialist) for remote-sensing domain prediction "
+                        "and visual verification."
+                    )
+                else:
+                    selected_specialists = [lc_spec]
+                    selection_reason = (
+                        "Selected specialized provider 'landcover_specialist' "
+                        "matching task LAND_COVER_CLASSIFICATION for SINGLE input."
+                    )
+
         if not selected_specialists:
             candidates = self.registry.find_specialists(
                 task=task,
@@ -180,6 +201,7 @@ class AgentController:
 
         # ── 4. Specialist Execution ─────────────────────────────────────────
         specialist_outputs: List[SpecialistOutput] = []
+        context: Dict[str, Any] = {"plan_rationale": plan_rationale}
 
         for specialist in selected_specialists:
             step_start = time.perf_counter()
@@ -188,10 +210,14 @@ class AgentController:
                     bundle=bundle,
                     query=query,
                     task=task,
-                    context={"plan_rationale": plan_rationale},
+                    context=context,
                 )
                 step_duration = (time.perf_counter() - step_start) * 1000.0
                 specialist_outputs.append(output)
+
+                # Pass forward spatial/model evidence to subsequent specialists in pipeline
+                if output.spatial_evidence:
+                    context["supporting_model_evidence"] = output.spatial_evidence
 
                 _summary_parts = []
                 if output.answer:
@@ -200,17 +226,32 @@ class AgentController:
                     _summary_parts.append(f"{len(output.masks)} change mask(s)")
                 if output.detections:
                     _summary_parts.append(f"{len(output.detections)} detection(s)")
+                if output.classifications:
+                    top_cls = output.classifications[0].get("class", "unknown")
+                    top_prob = output.classifications[0].get("prediction_probability")
+                    prob_text = f"{top_prob:.1%}" if top_prob is not None else "N/A"
+                    _summary_parts.append(f"classification ({top_cls}: {prob_text})")
                 _step_summary = f"Produced: {', '.join(_summary_parts)}." if _summary_parts else "Completed with no primary output."
+
+                step_status = "completed"
+                if output.metadata.get("execution_status") == "degraded":
+                    step_status = "degraded"
+
+                step_provenance = (
+                    output.model_info.get("provenance_status")
+                    or (output.spatial_evidence.get("provenance_status") if output.spatial_evidence else None)
+                )
 
                 steps.append(
                     ExecutionStep(
                         tool=specialist.name,
                         task=task.value,
-                        status="completed",
+                        status=step_status,
                         duration_ms=step_duration,
                         outputs_summary=_step_summary,
                         warnings=[],
                         errors=[],
+                        provenance=step_provenance,
                     )
                 )
             except Exception as exc:
@@ -272,8 +313,10 @@ class AgentController:
             combined_metadata["masks"] = fused.masks
         if fused.spatial_evidence:
             combined_metadata["spatial_evidence"] = fused.spatial_evidence
-        if specialist_outputs and specialist_outputs[0].model_info:
-            combined_metadata["model_info"] = specialist_outputs[0].model_info
+        models_info = [s.model_info for s in specialist_outputs if s.model_info]
+        if models_info:
+            combined_metadata["models_info"] = models_info
+            combined_metadata["model_info"] = models_info[0]
         combined_metadata["execution_trace"] = trace.to_dict()
 
         return {
@@ -281,6 +324,8 @@ class AgentController:
             "query_type": task.value.lower(),
             "confidence": fused.confidence,
             "detections": fused.detections,
+            "classifications": fused.classifications,
+            "spatial_evidence": fused.spatial_evidence,
             "metadata": combined_metadata,
             "execution_trace": trace.to_dict(),
         }

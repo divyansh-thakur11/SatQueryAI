@@ -75,6 +75,7 @@ class ResultFusion:
         all_classifications: List[Any] = []
         fused_metadata: Dict[str, Any] = {}
         model_names: List[str] = []
+        fused_spatial: Dict[str, Any] = {}
 
         for out in specialist_outputs:
             if out.answer:
@@ -84,6 +85,8 @@ class ResultFusion:
             all_boxes.extend(out.bounding_boxes)
             all_classifications.extend(out.classifications)
             fused_metadata.update(out.metadata)
+            if out.spatial_evidence:
+                fused_spatial.update(out.spatial_evidence)
             m_name = out.model_info.get("name")
             if m_name and m_name not in model_names:
                 model_names.append(m_name)
@@ -97,7 +100,7 @@ class ResultFusion:
             masks=all_masks,
             bounding_boxes=all_boxes,
             classifications=all_classifications,
-            spatial_evidence=None,
+            spatial_evidence=fused_spatial if fused_spatial else None,
             metadata=fused_metadata,
             specialist_models=model_names,
         )

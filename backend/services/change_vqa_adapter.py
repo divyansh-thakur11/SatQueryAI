@@ -26,12 +26,12 @@ class ChangeVQAAdapter:
                 "provider": "local",
                 "mode": "real",
                 "is_mock": False,
-                "real_dataset_trained": getattr(inference_engine, "real_dataset_trained", True),
-                "adaptation_status": getattr(inference_engine, "adaptation_status", "remote_sensing_finetuned"),
+                "real_dataset_trained": getattr(inference_engine, "real_dataset_trained", False),
+                "adaptation_status": getattr(inference_engine, "adaptation_status", "synthetic_validation"),
                 "model": getattr(inference_engine, "model_name", "LightweightCDVQA_ResNet18"),
                 "model_version": getattr(inference_engine, "model_version", "1.0.0"),
                 "checkpoint_path": self.checkpoint_path,
-                "dataset_name": getattr(inference_engine, "dataset_name", "EuroSAT_Sentinel2_CDVQA"),
+                "dataset_name": getattr(inference_engine, "dataset_name", "Yuan-CDVQA_missing"),
                 "predicted_index": idx
             }
         }

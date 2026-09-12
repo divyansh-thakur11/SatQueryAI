@@ -23,9 +23,9 @@ class CDVQAInference:
         
         self.model_name = checkpoint.get("model_name", "LightweightCDVQA_ResNet18")
         self.model_version = checkpoint.get("model_version", "1.0.0")
-        self.dataset_name = checkpoint.get("dataset_name", "EuroSAT_Sentinel2_CDVQA")
-        self.real_dataset_trained = checkpoint.get("real_dataset_trained", True)
-        self.adaptation_status = checkpoint.get("adaptation_status", "remote_sensing_finetuned")
+        self.dataset_name = checkpoint.get("dataset_name", "Yuan-CDVQA_missing")
+        self.real_dataset_trained = checkpoint.get("real_dataset_trained", False)
+        self.adaptation_status = checkpoint.get("adaptation_status", "synthetic_validation")
         self.validation_accuracy = checkpoint.get("validation_accuracy", 0.0)
         self.checkpoint_path = checkpoint_path
         

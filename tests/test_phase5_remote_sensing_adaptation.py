@@ -21,27 +21,33 @@ from services.gemini_specialist import GeminiSpecialist
 from models.tasks import TaskType
 from models.assets import Modality
 
-def test_real_dataset_manifest():
-    manifest_path = Path("data/raw/cdvqa/manifest.json")
-    assert manifest_path.exists(), "Dataset manifest does not exist!"
-    
-    with open(manifest_path, "r") as f:
-        manifest = json.load(f)
-        
-    assert manifest["dataset_name"] == "EuroSAT_Sentinel2_CDVQA"
-    assert manifest["modality"] == "OPTICAL_SENTINEL_2"
-    assert "split_counts" in manifest
-    assert manifest["split_counts"]["train"] > 0
-    assert manifest["split_counts"]["val"] > 0
-    assert manifest["split_counts"]["test"] > 0
-    assert manifest["source"] is not None
-    assert manifest["license"] is not None
-
-def test_dataset_loading_and_preprocessing():
+def test_yuan_cdvqa_dataset_unavailable_behavior():
+    """
+    Validates that the pipeline correctly identifies when authentic Yuan-CDVQA
+    raw imagery is missing locally and fails safely with DATASET_NOT_AVAILABLE.
+    It must not silently fall back to synthetic data.
+    """
     tokenizer = CDVQATokenizer()
     ans_vocab = CDVQAAnswerVocab()
-    tokenizer.build_vocab(["what land cover change occurred?"])
-    ans_vocab.build_vocab(["no change", "transition from forest to annualcrop"])
+    
+    with pytest.raises(FileNotFoundError, match="DATASET_NOT_AVAILABLE"):
+        dataset = CDVQADataset(
+            data_path="data/raw/cdvqa",
+            split="train",
+            tokenizer=tokenizer,
+            ans_vocab=ans_vocab,
+            is_train=True,
+            synthetic=False
+        )
+
+def test_synthetic_validation_available():
+    """
+    Validates that synthetic fixtures remain available for unit testing.
+    """
+    tokenizer = CDVQATokenizer()
+    ans_vocab = CDVQAAnswerVocab()
+    tokenizer.build_vocab(["what changed?"])
+    ans_vocab.build_vocab(["no change"])
     
     dataset = CDVQADataset(
         data_path="data/raw/cdvqa",
@@ -49,15 +55,10 @@ def test_dataset_loading_and_preprocessing():
         tokenizer=tokenizer,
         ans_vocab=ans_vocab,
         is_train=True,
-        synthetic=False
+        synthetic=True,
+        num_synthetic_samples=10
     )
-    
-    assert len(dataset) > 0
-    sample = dataset[0]
-    assert sample["t1"].shape == (3, 256, 256)
-    assert sample["t2"].shape == (3, 256, 256)
-    assert sample["question"].ndim == 1
-    assert sample["answer"].ndim == 0
+    assert len(dataset) == 10
 
 def test_model_initialization():
     model = LightweightCDVQA(vocab_size=50, hidden_dim=512)
@@ -70,6 +71,10 @@ def test_model_initialization():
     assert out.shape == (2, 50)
 
 def test_checkpoint_provenance_synthetic(tmp_path):
+    """
+    Validates that training on synthetic data correctly assigns truthful
+    provenance metadata (real_dataset_trained=False).
+    """
     ckpt_dir = tmp_path / "checkpoints"
     train(
         data_dir="dummy",
@@ -87,41 +92,26 @@ def test_checkpoint_provenance_synthetic(tmp_path):
     checkpoint = torch.load(ckpt_file, map_location="cpu")
     assert checkpoint["real_dataset_trained"] is False
     assert checkpoint["adaptation_status"] == "synthetic_validation"
-    assert "model_name" in checkpoint
-    assert "metrics" in checkpoint
+    assert checkpoint["dataset_name"] == "synthetic_cdvqa"
 
-def test_adapter_and_provenance_integration():
-    ckpt_path = "models/checkpoints/cdvqa_resnet18_best.pt"
-    if not os.path.exists(ckpt_path):
-        pytest.skip("Trained checkpoint not yet generated.")
-        
-    adapter = ChangeVQAAdapter(checkpoint_path=ckpt_path)
-    
-    with open("data/raw/cdvqa/test.json", "r") as f:
-        test_samples = json.load(f)
-        
-    sample = test_samples[0]
-    res = adapter.analyze(sample["t1_path"], sample["t2_path"], sample["question"])
-    
-    assert "answer" in res
-    assert "confidence" in res
-    meta = res["metadata"]
-    
-    assert meta["provider"] == "local"
-    assert meta["mode"] == "real"
-    assert meta["is_mock"] is False
-    assert meta["real_dataset_trained"] is True
-    assert meta["adaptation_status"] == "remote_sensing_finetuned"
-    assert meta["model"] == "LightweightCDVQA_ResNet18"
-    assert meta["dataset_name"] == "EuroSAT_Sentinel2_CDVQA"
+def test_missing_checkpoint_behavior():
+    """
+    Validates adapter behavior when an authentic checkpoint is missing.
+    """
+    adapter = ChangeVQAAdapter(checkpoint_path="non_existent_path.pt")
+    with pytest.raises(RuntimeError) as excinfo:
+        adapter.analyze("fake1.jpg", "fake2.jpg", "question")
+    assert "ChangeVQA Model Not Configured" in str(excinfo.value)
 
-def test_specialist_registration_and_agentic_selection():
+def test_specialist_truthful_metadata_and_routing():
+    """
+    Validates that the ChangeVQASpecialist reports truthful capabilities
+    and routes correctly for TaskType.CHANGE_VQA.
+    """
     registry = SpecialistRegistry()
     cdvqa_spec = ChangeVQASpecialist()
-    gemini_spec = GeminiSpecialist()
     
     registry.register(cdvqa_spec)
-    registry.register(gemini_spec)
     
     matches = registry.find_specialists(task=TaskType.CHANGE_VQA, input_count=2)
     assert len(matches) >= 1
@@ -129,17 +119,16 @@ def test_specialist_registration_and_agentic_selection():
     
     caps = cdvqa_spec.get_capabilities()
     assert caps["model"] == "LightweightCDVQA_ResNet18"
-    assert caps["training_status"] == "completed"
-    assert caps["adaptation_status"] == "remote_sensing_finetuned"
-    assert caps["real_dataset_trained"] is True
-
-def test_missing_checkpoint_behavior():
-    adapter = ChangeVQAAdapter(checkpoint_path="non_existent_path.pt")
-    with pytest.raises(RuntimeError) as excinfo:
-        adapter.analyze("fake1.jpg", "fake2.jpg", "question")
-    assert "ChangeVQA Model Not Configured" in str(excinfo.value)
+    
+    # Must NOT claim real_dataset_trained=True unless genuine authentic Yuan-CDVQA imagery is used
+    assert caps["real_dataset_trained"] is False
+    assert caps["adaptation_status"] == "synthetic_validation"
+    assert caps["dataset_name"] == "Yuan-CDVQA_missing"
 
 def test_gemini_baseline_preservation():
+    """
+    Validates that general VQA remains supported via Gemini.
+    """
     registry = SpecialistRegistry()
     gemini_spec = GeminiSpecialist()
     registry.register(gemini_spec)

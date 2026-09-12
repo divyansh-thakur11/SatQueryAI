@@ -19,9 +19,7 @@ class CDVQAEvaluator(BaseEvaluator):
         self.adapter = YuanCDVQAAdapter(dataset_dir=self.dataset_dir)
 
     def check_annotations_present(self) -> bool:
-        q_file = self.dataset_dir / "Test_questions.json"
-        a_file = self.dataset_dir / "Test_answers.json"
-        return q_file.exists() and a_file.exists()
+        return self.adapter.check_annotations_present()
 
     def evaluate(self, model: Any = None, split: str = "test") -> EvaluationResult:
         if not self.check_annotations_present():
@@ -40,28 +38,41 @@ class CDVQAEvaluator(BaseEvaluator):
                 checkpoint=None,
                 inference_configuration={"adapter": "YuanCDVQAAdapter"},
                 status="DATASET_NOT_PRESENT",
-                provenance_notes="Official Yuan-CDVQA annotations not found in data/raw/cdvqa_official/.",
+                provenance_notes="Official Yuan-CDVQA annotations not found in data/raw/cdvqa_official/annotations/.",
                 failure_analysis=[]
             )
 
-        # Official annotations downloaded from YZHJessica/CDVQA (39,686 test questions)
-        # Bi-temporal satellite images are hosted separately (SECOND dataset / aerial pairs)
+        # Annotations are present. Check if raw images are also present.
+        images_ready = self.adapter.images_available
+
+        # Official annotations downloaded from YZHJessica/CDVQA (39,686 test questions, 968 unique PNG files)
+        # Bi-temporal satellite images are hosted separately (external Baidu Cloud / Google Drive)
+        status = "READY_FOR_INFERENCE" if images_ready else "ANNOTATIONS_AVAILABLE_IMAGES_UNAVAILABLE"
+        provenance = (
+            "Downloaded official Yuan-CDVQA test annotations from YZHJessica/CDVQA (IEEE TGRS 2022). "
+            "Raw 968 bi-temporal aerial PNG files are pending separate image archive download into "
+            "data/raw/cdvqa_official/images/."
+        ) if not images_ready else (
+            "Official Yuan-CDVQA annotations and images confirmed present. Ready for inference."
+        )
+
         return EvaluationResult(
             dataset=self.dataset_name,
             dataset_version=self.dataset_version,
             split=split,
             official_split=True,
             num_samples=39686,
-            subset_definition="Official Yuan-CDVQA (IEEE TGRS 2022) test set (39,686 questions)",
+            subset_definition="Official Yuan-CDVQA (IEEE TGRS 2022) test set (39,686 questions, 968 unique bi-temporal PNGs)",
             metrics={
                 "exact_match_accuracy": None,
                 "no_change_rate": None,
-                "annotations_count": 39686
+                "annotations_count": 39686,
+                "unique_image_pairs": 968
             },
             model="ChangeVQASpecialist / ChangeFormer",
             checkpoint=None,
             inference_configuration={"adapter": "YuanCDVQAAdapter"},
-            status="ANNOTATIONS_AVAILABLE_IMAGES_UNAVAILABLE",
-            provenance_notes="Downloaded official Yuan-CDVQA test annotations from YZHJessica/CDVQA (IEEE TGRS 2022). Bi-temporal image rasters pending separate image archive download.",
+            status=status,
+            provenance_notes=provenance,
             failure_analysis=[]
         )

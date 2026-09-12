@@ -101,7 +101,7 @@ def train(
             checkpoint = {
                 "model_name": "LightweightCDVQA_ResNet18",
                 "model_version": "1.0.0",
-                "dataset_name": "EuroSAT_Sentinel2_CDVQA" if not synthetic else "synthetic_cdvqa",
+                "dataset_name": "Yuan-CDVQA" if not synthetic else "synthetic_cdvqa",
                 "dataset_split": "train/val",
                 "training_status": "completed",
                 "real_dataset_trained": not synthetic,

@@ -28,12 +28,24 @@ class EvaluationResult:
     official_split: bool               # True if official benchmark split; False if custom/synthetic
     num_samples: int
     subset_definition: str              # Details on acquisition or sample selection
-    metrics: Dict[str, Any]
+    
     model: str
-    checkpoint: Optional[str]
     inference_configuration: Dict[str, Any]
     status: str                         # "SUCCESS", "DATASET_NOT_PRESENT", "PIPELINE_VALIDATION_ONLY"
     provenance_notes: str
+    
+    # Optional / default fields must come last
+    checkpoint: Optional[str] = None
+    
+    # Official metrics required by the benchmark protocol
+    official_metrics: Dict[str, Any] = field(default_factory=dict)
+    
+    # Internal or unverified diagnostic metrics
+    custom_diagnostic_metrics: Dict[str, Any] = field(default_factory=dict)
+    
+    # Deprecated flat metrics (keeping for backwards compatibility, though we transition away)
+    metrics: Dict[str, Any] = field(default_factory=dict)
+    
     failure_analysis: List[Dict[str, Any]] = field(default_factory=list)
 
     def to_dict(self) -> Dict[str, Any]:

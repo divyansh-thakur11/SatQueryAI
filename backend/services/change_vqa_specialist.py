@@ -44,9 +44,9 @@ class ChangeVQASpecialist(Specialist):
             "model": "LightweightCDVQA_ResNet18",
             "model_version": "1.0.0",
             "training_status": "completed",
-            "adaptation_status": "remote_sensing_finetuned",
-            "real_dataset_trained": True,
-            "dataset_name": "EuroSAT_Sentinel2_CDVQA"
+            "adaptation_status": "synthetic_validation",
+            "real_dataset_trained": False,
+            "dataset_name": "Yuan-CDVQA_missing"
         })
         return caps
 

@@ -58,8 +58,11 @@ class YuanCDVQAAdapter:
 
     def __init__(self, dataset_dir: Optional[Path] = None):
         self.dataset_dir = dataset_dir or Path("data/raw/cdvqa_official")
+        self.annotations_dir = self.dataset_dir / "annotations"
+        self.images_dir = self.dataset_dir / "images"
         self.manifest_path = self.dataset_dir / "manifest.json"
-        self.is_configured = self.dataset_dir.exists() and self.manifest_path.exists()
+        self.is_configured = self.annotations_dir.exists() and (self.annotations_dir / "Test_questions.json").exists()
+        self.images_available = self.images_dir.exists() and any(self.images_dir.iterdir()) if self.images_dir.exists() else False
 
     def validate_bitemporal_pair(self, pair: AuthenticBitemporalPair) -> bool:
         """
@@ -74,46 +77,75 @@ class YuanCDVQAAdapter:
             return False
         return True
 
+    def check_annotations_present(self) -> bool:
+        q_file = self.annotations_dir / "Test_questions.json"
+        a_file = self.annotations_dir / "Test_answers.json"
+        return q_file.exists() and a_file.exists()
+
     def load_test_split(self) -> List[ZhenghangYuanCDVQASample]:
         """
-        Load official Yuan-CDVQA test split annotations once dataset is acquired.
-        Raises FileNotFoundError if official dataset is not present.
+        Load official Yuan-CDVQA test split annotations.
+        Schema: {"questions": [{id, img_id, type, question, answers_ids}, ...]}
+                {"answers": [{id, question_id, answer}, ...]}
+                {"images": [{id, file_name, res_x, res_y, questions_ids}, ...]}
+        Raises FileNotFoundError if annotation files are not present.
         """
         if not self.is_configured:
             raise FileNotFoundError(
-                f"Official Yuan-CDVQA dataset not configured at {self.dataset_dir}. "
+                f"Official Yuan-CDVQA annotations not found at {self.annotations_dir}. "
                 f"Acquire official YZHJessica/CDVQA dataset annotations first."
             )
-        
-        test_file = self.dataset_dir / "Test_questions.json"
-        if not test_file.exists():
+
+        q_file = self.annotations_dir / "Test_questions.json"
+        a_file = self.annotations_dir / "Test_answers.json"
+        i_file = self.annotations_dir / "Test_images.json"
+
+        if not q_file.exists() or not a_file.exists():
             return []
 
-        with open(test_file, "r") as f:
-            data = json.load(f)
+        with open(q_file, "r", encoding="utf-8") as f:
+            qs_data = json.load(f)
+        with open(a_file, "r", encoding="utf-8") as f:
+            ans_data = json.load(f)
+        with open(i_file, "r", encoding="utf-8") as f:
+            img_data = json.load(f)
+
+        # The schema nests items under top-level keys: {"questions": [...], "answers": [...], "images": [...]}
+        questions = qs_data["questions"]
+        answers = ans_data["answers"]
+        images = img_data["images"]
+
+        # Build lookup maps
+        # answer_map: question_id -> answer string
+        answer_map = {a["question_id"]: a["answer"] for a in answers}
+        # image_map: image_record_id -> file_name
+        image_map = {img["id"]: img["file_name"] for img in images}
 
         samples: List[ZhenghangYuanCDVQASample] = []
-        for item in data:
+        for q in questions:
+            img_id = q["img_id"]
+            file_name = image_map.get(img_id, "")
+            img_path = self.images_dir / file_name if file_name else Path("")
+
+            # Each PNG is a bi-temporal composite (T1 and T2 are both in the same file)
+            # Temporal pair is img_path (combined); we track as t1_path=t2_path=same file
             pair = AuthenticBitemporalPair(
-                t1_path=Path(item.get("t1_path", "")),
-                t2_path=Path(item.get("t2_path", "")),
-                t1_timestamp=item.get("t1_timestamp", "T1"),
-                t2_timestamp=item.get("t2_timestamp", "T2"),
-                crs=item.get("crs", "EPSG:4326"),
-                bounds=item.get("bounds", {"min_x": 0, "min_y": 0, "max_x": 1, "max_y": 1}),
-                is_authentic_bitemporal=item.get("is_authentic_bitemporal", True)
+                t1_path=img_path,
+                t2_path=img_path,
+                t1_timestamp="T1",
+                t2_timestamp="T2",
+                crs="aerial_no_geospatial_metadata",
+                bounds={"min_x": 0, "min_y": 0, "max_x": 1, "max_y": 1},
+                is_authentic_bitemporal=True
             )
 
-            if not self.validate_bitemporal_pair(pair):
-                # Reject non-authentic or EuroSAT synthetic pairs
-                continue
-
+            answer = answer_map.get(q["id"], "")
             samples.append(ZhenghangYuanCDVQASample(
-                sample_id=str(item.get("question_id", item.get("sample_id"))),
+                sample_id=str(q["id"]),
                 pair=pair,
-                question=item.get("question", ""),
-                answer=item.get("answer", ""),
-                q_type=item.get("type", "general_change"),
+                question=q.get("question", ""),
+                answer=answer,
+                q_type=q.get("type", "general_change"),
                 split="test"
             ))
 

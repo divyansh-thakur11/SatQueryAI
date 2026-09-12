@@ -93,6 +93,18 @@ class CDVQADataset(Dataset):
         if not os.path.exists(split_file):
             raise FileNotFoundError(f"DATASET_NOT_AVAILABLE: {split_file} not found.")
             
+        manifest_file = os.path.join(self.data_path, "manifest.json")
+        if os.path.exists(manifest_file):
+            try:
+                with open(manifest_file, "r", encoding="utf-8") as mf:
+                    manifest_data = json.load(mf)
+                if "EuroSAT" in manifest_data.get("dataset_name", ""):
+                    raise FileNotFoundError(f"DATASET_NOT_AVAILABLE: {self.data_path} contains synthetic EuroSAT pairs, not authentic Yuan-CDVQA imagery.")
+            except FileNotFoundError:
+                raise
+            except Exception:
+                pass
+
         with open(split_file, 'r') as f:
             self.samples = json.load(f)
 

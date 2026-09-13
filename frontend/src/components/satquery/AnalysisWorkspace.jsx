@@ -1,17 +1,16 @@
 import { useState } from 'react';
-import ImageSourcePanel from './ImageSourcePanel';
-import SatelliteViewer from './SatelliteViewer';
-import AIQueryPanel from './AIQueryPanel';
+import ImageSourcePanel from '../workspace/ImageSourcePanel';
+import SatelliteViewer from '../workspace/SatelliteViewer';
+import AIQueryPanel from '../workspace/AIQueryPanel';
 import TechnicalStrip from '../ui/TechnicalStrip';
 
-export default function Workspace() {
+export default function AnalysisWorkspace() {
   const [uploadInfo, setUploadInfo] = useState(null);
   const [analysisResult, setAnalysisResult] = useState(null);
 
   return (
-    <section id="workspace" className="workspace-section">
-      <div className="workspace-header">
-        <h2 className="tech-label">ANALYSIS WORKSPACE</h2>
+    <section id="workspace" className="workspace-section px-6 md:px-8">
+      <div className="workspace-header" style={{ justifyContent: 'flex-end' }}>
         <div className="workspace-actions">
           <button className="btn-icon" aria-label="Settings">⚙️</button>
         </div>

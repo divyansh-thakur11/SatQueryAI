@@ -1,22 +1,26 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Navbar from "./components/layout/Navbar";
-import Hero from "./components/layout/Hero";
 import Footer from "./components/layout/Footer";
-import Workspace from "./components/workspace/Workspace";
-import FeatureSection from "./components/home/FeatureSection";
 import CommandPalette from "./components/ui/CommandPalette";
+import Home from "./pages/Home";
+import Analysis from "./pages/Analysis";
+import useRoute from "./hooks/useRoute";
 
 export default function App() {
   const [cmdOpen, setCmdOpen] = useState(false);
+  const { path } = useRoute();
+
+  // Scroll to top when path changes
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [path]);
 
   return (
     <div className="app-container">
-      <Navbar onOpenCommandPalette={() => setCmdOpen(true)} />
+      <Navbar onOpenCommandPalette={() => setCmdOpen(true)} currentPath={path} />
       
       <main className="main-content">
-        <Hero />
-        <Workspace />
-        <FeatureSection />
+        {path === "/analysis" ? <Analysis /> : <Home />}
       </main>
 
       <Footer />

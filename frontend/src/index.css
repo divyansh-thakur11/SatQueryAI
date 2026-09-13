@@ -1,18 +1,52 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+
+@import "tailwindcss";
+
+@theme {
+  --animate-fade-in: fade-in 1s ease-out forwards;
+  --animate-fade-up: fade-up 1s ease-out forwards;
+  --color-primary: #ffffff;
+  --color-primary-foreground: #000000;
+}
+
+@keyframes fade-in {
+  0% {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fade-up {
+  0% {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
 :root {
-  /* Colors - Reference inspired */
-  --bg-dark: #05070D;
-  --bg-surface: #080B12;
-  --bg-elevated: #0F1522;
-  --bg-card: #111827;
-  --bg-input: #151C2B;
+  /* Colors - Reference inspired (Pure Black Minimalist) */
+  --bg-dark: #000000;
+  --bg-surface: #050505;
+  --bg-elevated: #0A0A0A;
+  --bg-card: #111111;
+  --bg-input: #151515;
   
-  --border-subtle: #1C2638;
-  --border-active: #263247;
+  --border-subtle: #222222;
+  --border-active: #333333;
   
-  --text-primary: #F4F7FB;
-  --text-secondary: #9AA6B8;
-  --text-muted: #667085;
+  --text-primary: #FFFFFF;
+  --text-secondary: #A0A0A0;
+  --text-muted: #666666;
+  
+  --primary: #FFFFFF;
+  --primary-foreground: #000000;
   
   --accent-primary: #4F8CFF;
   --accent-secondary: #7C5CFF;
@@ -35,15 +69,45 @@ body {
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
 }
-body::before {
+body::before, body::after {
   content: "";
   position: fixed;
   top: 0; left: 0; right: 0; bottom: 0;
-  background-image: 
-    linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
-  background-size: 40px 40px;
   z-index: -2; pointer-events: none;
+}
+body::before {
+  background-image: 
+    radial-gradient(1px 1px at 20px 30px, #ffffff, rgba(0,0,0,0)),
+    radial-gradient(1.5px 1.5px at 40px 70px, rgba(255,255,255,0.8), rgba(0,0,0,0)),
+    radial-gradient(1px 1px at 90px 40px, #ffffff, rgba(0,0,0,0)),
+    radial-gradient(2px 2px at 160px 120px, rgba(255,255,255,0.9), rgba(0,0,0,0)),
+    radial-gradient(1px 1px at 200px 80px, #ffffff, rgba(0,0,0,0)),
+    radial-gradient(1.5px 1.5px at 250px 160px, rgba(255,255,255,0.7), rgba(0,0,0,0)),
+    radial-gradient(1px 1px at 300px 200px, rgba(255,255,255,0.8), rgba(0,0,0,0)),
+    radial-gradient(1.5px 1.5px at 350px 280px, #ffffff, rgba(0,0,0,0)),
+    radial-gradient(2px 2px at 380px 50px, rgba(255,255,255,0.9), rgba(0,0,0,0)),
+    radial-gradient(1px 1px at 70px 230px, #ffffff, rgba(0,0,0,0)),
+    radial-gradient(1.5px 1.5px at 130px 290px, rgba(255,255,255,0.8), rgba(0,0,0,0)),
+    radial-gradient(1px 1px at 210px 340px, #ffffff, rgba(0,0,0,0)),
+    radial-gradient(1px 1px at 310px 380px, rgba(255,255,255,0.6), rgba(0,0,0,0));
+  background-repeat: repeat;
+  background-size: 150px 150px;
+  opacity: 0.8;
+}
+body::after {
+  background-image: 
+    radial-gradient(1.5px 1.5px at 30px 50px, rgba(255,255,255,0.7), rgba(0,0,0,0)),
+    radial-gradient(1px 1px at 80px 120px, #ffffff, rgba(0,0,0,0)),
+    radial-gradient(2px 2px at 120px 40px, rgba(255,255,255,0.8), rgba(0,0,0,0)),
+    radial-gradient(1px 1px at 180px 160px, #ffffff, rgba(0,0,0,0)),
+    radial-gradient(1.5px 1.5px at 220px 90px, rgba(255,255,255,0.9), rgba(0,0,0,0)),
+    radial-gradient(1px 1px at 270px 210px, #ffffff, rgba(0,0,0,0)),
+    radial-gradient(1px 1px at 50px 240px, rgba(255,255,255,0.6), rgba(0,0,0,0)),
+    radial-gradient(2px 2px at 140px 270px, #ffffff, rgba(0,0,0,0)),
+    radial-gradient(1.5px 1.5px at 260px 140px, rgba(255,255,255,0.8), rgba(0,0,0,0));
+  background-repeat: repeat;
+  background-size: 250px 250px;
+  opacity: 0.7;
 }
 /* Utilities */
 .text-gradient {
@@ -55,7 +119,7 @@ body::before {
 .text-success { color: var(--accent-success); }
 .text-danger { color: var(--accent-danger); }
 .glass-panel {
-  background: rgba(15, 21, 34, 0.6);
+  background: rgba(10, 10, 10, 0.6);
   backdrop-filter: blur(12px);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
@@ -98,7 +162,7 @@ button:disabled { cursor: not-allowed; opacity: 0.5; }
 /* --- NAVBAR --- */
 .navbar {
   position: sticky; top: 0; z-index: 100;
-  background: rgba(5, 7, 13, 0.8); backdrop-filter: blur(12px);
+  background: rgba(0, 0, 0, 0.85); backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border-subtle);
 }
 .navbar-content {
@@ -138,7 +202,7 @@ button:disabled { cursor: not-allowed; opacity: 0.5; }
 }
 @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(10px); } }
 /* --- WORKSPACE --- */
-.workspace-section { padding: 48px 24px; max-width: 1800px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; gap: 16px; }
+.workspace-section { padding-bottom: 48px; width: 100%; max-width: 1800px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; flex: 1; }
 .workspace-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-subtle); padding-bottom: 12px; }
 .workspace-grid { display: grid; grid-template-columns: 300px 1fr 350px; gap: 16px; flex: 1; min-height: 700px; }
 @media (max-width: 1200px) {
@@ -221,7 +285,7 @@ button:disabled { cursor: not-allowed; opacity: 0.5; }
 .tech-value { font-family: var(--font-mono); font-size: 0.85rem; font-weight: 500; }
 .status-active { color: var(--accent-success); }
 /* Feature Section */
-.feature-section { padding: 80px 24px; max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 48px; border-top: 1px solid var(--border-subtle); }
+.feature-section { padding: 80px 24px; max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 48px; }
 .feature-header h2 { font-size: 3rem; font-weight: 800; line-height: 1.1; margin-bottom: 16px; letter-spacing: -0.02em; }
 .feature-header p { font-size: 1.1rem; color: var(--text-secondary); max-width: 600px; }
 .feature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; }

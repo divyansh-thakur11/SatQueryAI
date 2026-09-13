@@ -207,6 +207,28 @@ class ChangeDetectionSpecialist(Specialist):
             }
         ]
 
+        change_regions = self._extract_change_regions(result.mask_path)
+
+        visual_evidence = {
+            "evidence_type": "binary_change_mask",
+            "mask_url": f"/api/outputs/{result.mask_path.name}",
+            "mask_filename": result.mask_path.name,
+            "mask_path": str(result.mask_path),
+            "width": result.img_size,
+            "height": result.img_size,
+            "changed_pixels": n_chg,
+            "total_pixels": n_tot,
+            "changed_pct": pct,
+            "source_model": _MODEL_NAME,
+            "provenance_status": "AUTHENTIC_DATA_TRAINED",
+            "dataset": "LEVIR-CD",
+            "regions": change_regions,
+            "regions_count": len(change_regions),
+            "geospatial_disclaimer": (
+                "Real-world area in m²/hectares is unavailable because calibrated GSD/georeferencing metadata was not provided."
+            ),
+        }
+
         spatial_evidence = {
             "task": "CHANGE_DETECTION",
             "changed_pixels": n_chg,
@@ -225,14 +247,16 @@ class ChangeDetectionSpecialist(Specialist):
                 "for the uploaded images."
             ),
             "provenance_status": "AUTHENTIC_DATA_TRAINED",
+            "regions": change_regions,
+            "visual_evidence": visual_evidence,
         }
 
         return SpecialistOutput(
             answer=answer,
             confidence=None,  # explicitly uncalibrated — argmax output, not probability
-            detections=[],
+            detections=change_regions,
             masks=masks,
-            bounding_boxes=[],
+            bounding_boxes=[r["bbox"] for r in change_regions],
             classifications=[],
             spatial_evidence=spatial_evidence,
             metadata={
@@ -261,7 +285,59 @@ class ChangeDetectionSpecialist(Specialist):
             },
         )
 
-    # ── Private helpers ────────────────────────────────────────────────────────
+    @staticmethod
+    def _extract_change_regions(mask_path: Path, min_area: int = 16, max_regions: int = 8) -> List[Dict[str, Any]]:
+        """
+        Extract genuine connected component change regions from the authentic
+        ChangeFormer binary mask without fabricating synthetic coordinates.
+        """
+        try:
+            from PIL import Image
+            import numpy as np
+            import scipy.ndimage as ndi
+
+            if not mask_path.exists():
+                return []
+
+            with Image.open(mask_path) as img:
+                arr = (np.array(img.convert("L")) > 127).astype(np.uint8)
+
+            labeled, num_features = ndi.label(arr)
+            if num_features == 0:
+                return []
+
+            total_changed = int(np.sum(arr))
+            slices = ndi.find_objects(labeled)
+
+            regions: List[Dict[str, Any]] = []
+            for idx, sl in enumerate(slices, start=1):
+                if sl is None:
+                    continue
+                region_mask = (labeled[sl] == idx)
+                area = int(np.sum(region_mask))
+                if area < min_area:
+                    continue
+
+                y1, y2 = int(sl[0].start), int(sl[0].stop)
+                x1, x2 = int(sl[1].start), int(sl[1].stop)
+                pct_contrib = round((area / total_changed) * 100.0, 2) if total_changed > 0 else 0.0
+
+                regions.append({
+                    "region_id": idx,
+                    "name": f"Change Region #{idx}",
+                    "bbox": [x1, y1, x2, y2],  # [x_min, y_min, x_max, y_max] in model grid
+                    "area_pixels": area,
+                    "contribution_pct": pct_contrib,
+                })
+
+            regions.sort(key=lambda r: r["area_pixels"], reverse=True)
+            for rank, r in enumerate(regions[:max_regions], start=1):
+                r["rank"] = rank
+                r["name"] = f"Change Region #{rank}"
+            return regions[:max_regions]
+        except Exception as e:
+            logger.warning("Could not extract change regions from mask: %s", e)
+            return []
 
     @staticmethod
     def _error_output(message: str, error_code: str) -> SpecialistOutput:

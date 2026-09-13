@@ -340,6 +340,21 @@ class LandCoverSpecialist(Specialist):
         top_class = top_predictions[0]["class"]
         top_prob = top_predictions[0]["prediction_probability"]
 
+        visual_evidence = {
+            "evidence_type": "scene_classification_probabilities",
+            "predicted_class": top_class,
+            "prediction_probability": top_prob,
+            "top_predictions": top_predictions[:5],
+            "source_model": "satquery_rs_resnet18_eurosat",
+            "provenance_status": "AUTHENTIC_DATA_TRAINED",
+            "dataset": "EuroSAT Sentinel-2 Satellite Dataset",
+            "spatial_localization": "UNAVAILABLE",
+            "spatial_localization_note": (
+                "Patch-level scene classification evidence only; dense pixel segmentation or bounding boxes "
+                "are not produced by this model architecture."
+            ),
+        }
+
         # Structured evidence payload
         evidence = {
             "task": task.value,
@@ -352,6 +367,7 @@ class LandCoverSpecialist(Specialist):
             "execution_status": "completed",
             "architecture": "ResNet18",
             "classes_evaluated": len(self._classes),
+            "visual_evidence": visual_evidence,
         }
 
         metadata = {
@@ -363,6 +379,7 @@ class LandCoverSpecialist(Specialist):
             "prediction_probability": top_prob,
             "top_predictions": top_predictions[:5],
             "execution_status": "completed",
+            "visual_evidence": visual_evidence,
         }
 
         model_info = {

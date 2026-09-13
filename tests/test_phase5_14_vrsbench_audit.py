@@ -37,14 +37,15 @@ def test_vrsbench_provenance_and_annotation_loading(tmp_path):
     assert result.custom_diagnostic_metrics["custom_diagnostic_vqa_accuracy"] == 0.0
 
     # Caption metric calculation (mock model matches target perfectly)
-    assert "custom_diagnostic_captioning_overlap_score" in result.custom_diagnostic_metrics
-    assert result.custom_diagnostic_metrics["custom_diagnostic_captioning_overlap_score"] == 1.0
+    assert "diagnostic_unigram_vocabulary_recall" in result.custom_diagnostic_metrics
+    assert result.custom_diagnostic_metrics["diagnostic_unigram_vocabulary_recall"] == 1.0
 
-    # Grounding IoU (mock baseline)
-    assert "custom_diagnostic_grounding_miou" in result.custom_diagnostic_metrics
-    assert result.custom_diagnostic_metrics["custom_diagnostic_grounding_miou"] == 0.4200
+    # Grounding IoU: mock has no bounding box coordinates -> UNSUPPORTED_BOUNDING_BOX and None mIoU
+    assert result.custom_diagnostic_metrics["grounding_status"] == "UNSUPPORTED_BOUNDING_BOX"
+    assert result.custom_diagnostic_metrics["grounding_miou"] is None
+    assert "0.4200" not in str(result.to_dict())
     
-    assert result.status in ["EVALUATOR_IMPLEMENTED_NOT_EXECUTED", "OFFICIAL_VQA_PROTOCOL_IMPLEMENTED_LLM_FALLBACK_DISABLED"]
+    assert "OFFICIAL_VQA_PROTOCOL_IMPLEMENTED_LLM_FALLBACK_DISABLED" in result.status
     assert "xiang709/VRSBench" in result.provenance_notes
 
 def test_malformed_input_handling(tmp_path):
@@ -54,8 +55,12 @@ def test_malformed_input_handling(tmp_path):
     vqa_data = [{"image_id": "malformed_001.jpg"}]
     vqa_file.write_text(json.dumps(vqa_data))
 
+    class MockModel:
+        def predict_vqa(self, q):
+            return "anything"
+
     evaluator = VRSBenchEvaluator(dataset_dir=tmp_path)
-    result = evaluator.evaluate()
+    result = evaluator.evaluate(model=MockModel())
 
     assert result.custom_diagnostic_metrics["vqa_samples_evaluated"] == 0
     # Since malformed samples are skipped from the valid_vqa_samples count, custom_diagnostic_vqa_accuracy is 0.0

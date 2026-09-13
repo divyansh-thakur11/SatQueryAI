@@ -91,10 +91,24 @@ class AgentController:
         self.planner = planner or TaskPlanner()
         self.fusion = fusion or ResultFusion()
 
-    async def process_query(self, bundle: InputBundle, query: str) -> Dict[str, Any]:
+    async def process_query(
+        self,
+        bundle: InputBundle,
+        query: str,
+        task_hint: Optional[str] = None,
+    ) -> Dict[str, Any]:
         """
         Execute the end-to-end multi-stage pipeline on the InputBundle and query.
-        
+
+        Args:
+            bundle: The validated input asset bundle.
+            query: Natural-language query string.
+            task_hint: Optional explicit task type string (e.g. "vqa", "captioning",
+                "referring", "land_cover_classification"). When provided, bypasses
+                keyword-based intent inference in TaskPlanner for SINGLE-image inputs.
+                Benchmark adapters should pass this to prevent incidental keyword
+                matches from overriding the known benchmark task intent.
+
         Returns a dictionary compatible with QueryResponse containing answer,
         metadata, detections, confidence, and execution_trace.
         """
@@ -161,7 +175,7 @@ class AgentController:
         # ── 2. Task Planning ────────────────────────────────────────────────
         plan_start = time.perf_counter()
         try:
-            task, plan_rationale = self.planner.plan_task(bundle, query)
+            task, plan_rationale = self.planner.plan_task(bundle, query, task_hint=task_hint)
             plan_duration = (time.perf_counter() - plan_start) * 1000.0
             logger.info("Planned task: %s (%s)", task.value, plan_rationale)
             steps.append(

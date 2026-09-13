@@ -268,8 +268,8 @@ def test_evaluator_grounding_unique_and_nonunique_both_counted(tmp_path):
     assert abs(result.official_metrics["grounding_miou"] - 1.0) < 1e-6
 
 
-def test_custom_diagnostic_grounding_miou_legacy_preserved(tmp_path):
-    """Historical 0.4200 diagnostic value must remain in custom_diagnostic_metrics."""
+def test_hardcoded_04200_is_purged(tmp_path):
+    """Verify that hardcoded 0.4200 is impossible and model=None halts with MODEL_INFERENCE_ADAPTER_REQUIRED."""
     ref_file = tmp_path / "VRSBench_EVAL_referring.json"
     ref_data = [
         {"image_id": "img1.png", "ground_truth": "{<0><0><100><100>}", "question": "q"},
@@ -279,4 +279,7 @@ def test_custom_diagnostic_grounding_miou_legacy_preserved(tmp_path):
     evaluator = VRSBenchEvaluator(dataset_dir=tmp_path)
     result = evaluator.evaluate(model=None)
 
-    assert result.custom_diagnostic_metrics["custom_diagnostic_grounding_miou"] == 0.4200
+    assert result.status == "MODEL_INFERENCE_ADAPTER_REQUIRED"
+    assert result.official_metrics.get("grounding_miou") is None
+    assert result.custom_diagnostic_metrics.get("grounding_miou") is None
+    assert "0.4200" not in str(result.to_dict())

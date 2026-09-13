@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import re
 from enum import Enum
-from typing import List, Tuple
+from typing import List, Optional, Tuple
 
 from models.assets import InputBundle, InputType, Modality
 from models.tasks import TaskType
@@ -110,15 +110,55 @@ class TaskPlanner:
     3. Natural-language query intent
     """
 
-    def plan_task(self, bundle: InputBundle, query: str) -> Tuple[TaskType, str]:
+    def plan_task(
+        self,
+        bundle: InputBundle,
+        query: str,
+        task_hint: Optional[str] = None,
+    ) -> Tuple[TaskType, str]:
         """
         Evaluate bundle + query to determine the target TaskType and rationale.
-        
+
+        Args:
+            bundle: The input asset bundle.
+            query: Natural-language query string.
+            task_hint: Optional explicit task type string supplied by a caller that
+                already knows the semantic task (e.g. "vqa", "captioning",
+                "referring", "land_cover_classification"). When provided, keyword
+                inference is bypassed for SINGLE-image inputs so that benchmark
+                adapters can express explicit intent without being overridden by
+                incidental keyword matches (e.g. "highway" triggering land-cover
+                classification). BI_TEMPORAL and CROSS_MODAL logic is unaffected.
+
         Returns:
             (TaskType, selection_rationale)
         """
+        # ── Task-hint fast-path (SINGLE input only) ─────────────────────────
+        # Only short-circuits keyword inference; BI_TEMPORAL / CROSS_MODAL
+        # pipelines always use full planning to preserve change-detection routing.
+        if task_hint is not None and bundle.input_type == InputType.SINGLE:
+            _HINT_MAP = {
+                "vqa": TaskType.VQA,
+                "captioning": TaskType.CAPTIONING,
+                "referring": TaskType.VQA,          # refers to gemini_vlm for description
+                "grounding": TaskType.GROUNDING,
+                "land_cover_classification": TaskType.LAND_COVER_CLASSIFICATION,
+                "land_cover": TaskType.LAND_COVER_CLASSIFICATION,
+                "general": TaskType.GENERAL_ANALYSIS,
+                "general_analysis": TaskType.GENERAL_ANALYSIS,
+            }
+            hint_key = task_hint.strip().lower()
+            if hint_key in _HINT_MAP:
+                mapped_type = _HINT_MAP[hint_key]
+                return (
+                    mapped_type,
+                    f"Task type explicitly provided by caller via task_hint='{task_hint}'. "
+                    "Keyword inference bypassed.",
+                )
+
         normalised = query.lower()
         legacy_type = classify_query(query)
+
 
         # ── Case A: BI_TEMPORAL Input ───────────────────────────────────────
         if bundle.input_type == InputType.BI_TEMPORAL:

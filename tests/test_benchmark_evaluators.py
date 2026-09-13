@@ -114,8 +114,11 @@ def test_yuan_cdvqa_manifest_parsing_and_alignment(tmp_path):
 def test_run_all_evaluations_execution(tmp_path):
     summary = run_all_evaluations(output_dir=tmp_path)
     assert summary["provenance_preflight_passed"] is True
-    assert len(summary["results"]) == 4
-    # BigEarthNet metric must be marked PIPELINE_VALIDATION_ONLY
-    ben_res = summary["results"][0]
+    assert len(summary["results"]) == 5
+    # Find BigEarthNet result (marked PIPELINE_VALIDATION_ONLY)
+    ben_res = next(r for r in summary["results"] if "BigEarthNet" in r["dataset"])
     assert ben_res["status"] == "PIPELINE_VALIDATION_ONLY"
     assert ben_res["metrics"]["official_benchmark_score"] is None
+    # Verify EuroSAT is present
+    es_res = next(r for r in summary["results"] if "EuroSAT" in r["dataset"])
+    assert es_res["status"] == "AUTHENTIC_DATA_TRAINED"

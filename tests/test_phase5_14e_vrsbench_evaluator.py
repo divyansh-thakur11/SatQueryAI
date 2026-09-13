@@ -77,10 +77,11 @@ def test_caption_official_logic(tmp_path):
     evaluator = VRSBenchEvaluator(dataset_dir=tmp_path)
     result = evaluator.evaluate(model=model)
     
-    # Because pycocoevalcap is installed, it should compute BLEU
-    # Perfect match -> BLEU-4 should be 1.0
-    if "captioning_bleu4" in result.official_metrics and result.official_metrics["captioning_bleu4"] != "OFFICIAL_PROTOCOL_UNVERIFIED":
+    # If pycocoevalcap is installed and computed BLEU-4
+    if result.official_metrics.get("captioning_bleu4") is not None and result.official_metrics["captioning_bleu4"] != "OFFICIAL_PROTOCOL_UNVERIFIED":
         assert abs(result.official_metrics["captioning_bleu4"] - 1.0) < 0.001
+    else:
+        assert result.official_metrics.get("official_caption_status") == "METRIC_DEPENDENCY_UNAVAILABLE"
 
 class MockGroundingModel:
     def __init__(self, boxes):

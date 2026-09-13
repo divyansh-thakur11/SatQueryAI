@@ -1,0 +1,1825 @@
+{
+  "title": "SatQuery AI VRSBench Deterministic Evaluation Manifest",
+  "protocol": "pilot",
+  "protocol_label": "VRSBench Pilot Evaluation (200 samples)",
+  "seed": 42,
+  "total_samples": 200,
+  "target_counts": {
+    "vqa": 100,
+    "captioning": 50,
+    "referring": 50
+  },
+  "actual_counts": {
+    "vqa": 100,
+    "captioning": 50,
+    "referring": 50
+  },
+  "samples": {
+    "vqa": [
+      {
+        "task": "vqa",
+        "sample_id": "vqa_425",
+        "image_id": "06010_0000.png",
+        "question": "What object occupies the largest area in the image?",
+        "ground_truth": "Expressway-service area",
+        "type": "object size",
+        "original_index": 425
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_1639",
+        "image_id": "06375_0000.png",
+        "question": "Are roads visible in the image?",
+        "ground_truth": "Yes",
+        "type": "object existence",
+        "original_index": 1639
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_1739",
+        "image_id": "06411_0000.png",
+        "question": "What type of infrastructure crosses the highway?",
+        "ground_truth": "overpass",
+        "type": "object category",
+        "original_index": 1739
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_1952",
+        "image_id": "06484_0000.png",
+        "question": "How many windmills are present in the image?",
+        "ground_truth": "2",
+        "type": "object quantity",
+        "original_index": 1952
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_2082",
+        "image_id": "06523_0000.png",
+        "question": "What prominent feature is visible on the deck of the larger ship?",
+        "ground_truth": "Crane",
+        "type": "object category",
+        "original_index": 2082
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_2103",
+        "image_id": "06529_0000.png",
+        "question": "Are there any trees visible in the image?",
+        "ground_truth": "Yes",
+        "type": "object existence",
+        "original_index": 2103
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_2847",
+        "image_id": "06770_0000.png",
+        "question": "What color is the vegetation around the water?",
+        "ground_truth": "Green",
+        "type": "object color",
+        "original_index": 2847
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_3003",
+        "image_id": "06819_0000.png",
+        "question": "Is there an overpass on the left side of the image?",
+        "ground_truth": "Yes",
+        "type": "object existence",
+        "original_index": 3003
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_3665",
+        "image_id": "07027_0000.png",
+        "question": "Are the ships in the harbor of a uniform size?",
+        "ground_truth": "Yes",
+        "type": "object size",
+        "original_index": 3665
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_4337",
+        "image_id": "07222_0000.png",
+        "question": "Is there any vegetation in the image?",
+        "ground_truth": "Yes",
+        "type": "object existence",
+        "original_index": 4337
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_4558",
+        "image_id": "07282_0000.png",
+        "question": "Is there a ship in the middle-right section of the image?",
+        "ground_truth": "Yes",
+        "type": "object existence",
+        "original_index": 4558
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_4679",
+        "image_id": "07314_0000.png",
+        "question": "What is the main structure visible in the image?",
+        "ground_truth": "storage tanks",
+        "type": "scene type",
+        "original_index": 4679
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_5164",
+        "image_id": "07452_0000.png",
+        "question": "How many ships are docked at the pier in total?",
+        "ground_truth": "7",
+        "type": "object quantity",
+        "original_index": 5164
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_5229",
+        "image_id": "07466_0000.png",
+        "question": "Does the train station span across the entire height of the image?",
+        "ground_truth": "No",
+        "type": "object position",
+        "original_index": 5229
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_5697",
+        "image_id": "07611_0000.png",
+        "question": "Are smaller buildings present around the train station?",
+        "ground_truth": "Yes",
+        "type": "object existence",
+        "original_index": 5697
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_6078",
+        "image_id": "07735_0000.png",
+        "question": "Does the overpass cast a shadow on the highway?",
+        "ground_truth": "Yes",
+        "type": "object existence",
+        "original_index": 6078
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_6140",
+        "image_id": "07758_0000.png",
+        "question": "Are there any green spaces near the train station?",
+        "ground_truth": "Yes",
+        "type": "object existence",
+        "original_index": 6140
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_6338",
+        "image_id": "07819_0000.png",
+        "question": "Are there any green areas adjacent to the airport?",
+        "ground_truth": "Yes",
+        "type": "object existence",
+        "original_index": 6338
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_6619",
+        "image_id": "07906_0000.png",
+        "question": "Are there visible vehicles in the parking lot?",
+        "ground_truth": "Yes",
+        "type": "object existence",
+        "original_index": 6619
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_6698",
+        "image_id": "07932_0000.png",
+        "question": "Is the dam in the upper or lower half of the image?",
+        "ground_truth": "central right",
+        "type": "object position",
+        "original_index": 6698
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_6717",
+        "image_id": "07937_0000.png",
+        "question": "What is the main structure featured in the image?",
+        "ground_truth": "Windmills",
+        "type": "object category",
+        "original_index": 6717
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_7296",
+        "image_id": "08122_0000.png",
+        "question": "Is there a paved area with parked cars?",
+        "ground_truth": "Yes",
+        "type": "object existence",
+        "original_index": 7296
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_8180",
+        "image_id": "08399_0000.png",
+        "question": "How many baseball fields are visible in the image?",
+        "ground_truth": "2",
+        "type": "object quantity",
+        "original_index": 8180
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_9144",
+        "image_id": "08708_0000.png",
+        "question": "Is there only one windmill in the image?",
+        "ground_truth": "Yes",
+        "type": "object existence",
+        "original_index": 9144
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_9150",
+        "image_id": "08710_0000.png",
+        "question": "Does the image show any green sports fields?",
+        "ground_truth": "Yes",
+        "type": "object existence",
+        "original_index": 9150
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_9363",
+        "image_id": "08780_0000.png",
+        "question": "Do the fields near the stadium appear to be used for sports?",
+        "ground_truth": "Yes",
+        "type": "object existence",
+        "original_index": 9363
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_10189",
+        "image_id": "09051_0000.png",
+        "question": "How many windmills are visible in the image?",
+        "ground_truth": "2",
+        "type": "object quantity",
+        "original_index": 10189
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_10463",
+        "image_id": "09127_0000.png",
+        "question": "What type of area is predominant in the image?",
+        "ground_truth": "Expressway service area",
+        "type": "object category",
+        "original_index": 10463
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_10659",
+        "image_id": "09189_0000.png",
+        "question": "Are the tennis courts in the image of the same size?",
+        "ground_truth": "Yes",
+        "type": "object size",
+        "original_index": 10659
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_10708",
+        "image_id": "09209_0000.png",
+        "question": "Is there more than one aircraft visible in the image?",
+        "ground_truth": "No",
+        "type": "object quantity",
+        "original_index": 10708
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_11215",
+        "image_id": "09372_0000.png",
+        "question": "How many vehicles are visible on the highway?",
+        "ground_truth": "1",
+        "type": "object quantity",
+        "original_index": 11215
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_12601",
+        "image_id": "09831_0000.png",
+        "question": "How many vehicles are visible?",
+        "ground_truth": "3",
+        "type": "object quantity",
+        "original_index": 12601
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_13031",
+        "image_id": "09964_0000.png",
+        "question": "How many airplanes are in the image?",
+        "ground_truth": "1",
+        "type": "object quantity",
+        "original_index": 13031
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_13730",
+        "image_id": "10166_0000.png",
+        "question": "What is the color of the domed roof on the storage tank at the top left?",
+        "ground_truth": "Gray",
+        "type": "object color",
+        "original_index": 13730
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_13826",
+        "image_id": "10196_0000.png",
+        "question": "What is the color of the area surrounding the sports courts?",
+        "ground_truth": "Green",
+        "type": "object color",
+        "original_index": 13826
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_13934",
+        "image_id": "10238_0000.png",
+        "question": "How many vehicles are fully within the image frame?",
+        "ground_truth": "3",
+        "type": "object quantity",
+        "original_index": 13934
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_14110",
+        "image_id": "10307_0000.png",
+        "question": "How many vehicles are clearly visible in the image?",
+        "ground_truth": "3",
+        "type": "object quantity",
+        "original_index": 14110
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_14328",
+        "image_id": "10375_0000.png",
+        "question": "What type of patterns are formed on the terrain?",
+        "ground_truth": "furrows and ridges",
+        "type": "object shape",
+        "original_index": 14328
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_14392",
+        "image_id": "10395_0000.png",
+        "question": "How many tennis courts are displayed?",
+        "ground_truth": "4",
+        "type": "object quantity",
+        "original_index": 14392
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_14446",
+        "image_id": "10410_0000.png",
+        "question": "What is the shape of the darker grass around the outfield?",
+        "ground_truth": "arc",
+        "type": "object shape",
+        "original_index": 14446
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_14628",
+        "image_id": "10466_0000.png",
+        "question": "Are there any vehicles located at the top section of the image?",
+        "ground_truth": "Yes",
+        "type": "object existence",
+        "original_index": 14628
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_14935",
+        "image_id": "10553_0000.png",
+        "question": "How many unique structures are captured in the image?",
+        "ground_truth": "5",
+        "type": "object quantity",
+        "original_index": 14935
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_15010",
+        "image_id": "10578_0000.png",
+        "question": "Is there a pathway adjacent to the baseball field?",
+        "ground_truth": "Yes",
+        "type": "object existence",
+        "original_index": 15010
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_15247",
+        "image_id": "10644_0000.png",
+        "question": "What type of sports field is visible in the image?",
+        "ground_truth": "baseball field",
+        "type": "object category",
+        "original_index": 15247
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_15256",
+        "image_id": "10648_0000.png",
+        "question": "Which ship is larger?",
+        "ground_truth": "top-most",
+        "type": "object size",
+        "original_index": 15256
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_16043",
+        "image_id": "10889_0000.png",
+        "question": "Is there a windmill in the middle-left position of the image?",
+        "ground_truth": "Yes",
+        "type": "object existence",
+        "original_index": 16043
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_16049",
+        "image_id": "10892_0000.png",
+        "question": "How many vehicles are visible near the bridge?",
+        "ground_truth": "2",
+        "type": "object quantity",
+        "original_index": 16049
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_16162",
+        "image_id": "10925_0000.png",
+        "question": "Does the image display the entire baseball field?",
+        "ground_truth": "yes",
+        "type": "object existence",
+        "original_index": 16162
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_17219",
+        "image_id": "11256_0000.png",
+        "question": "How many bridges are in the image?",
+        "ground_truth": "1",
+        "type": "object quantity",
+        "original_index": 17219
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_17335",
+        "image_id": "11290_0000.png",
+        "question": "Which tennis court is the smallest in size?",
+        "ground_truth": "Left-edge court",
+        "type": "object size",
+        "original_index": 17335
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_17359",
+        "image_id": "11297_0000.png",
+        "question": "Is the basketball court surrounded by greenery?",
+        "ground_truth": "Yes",
+        "type": "object color",
+        "original_index": 17359
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_17496",
+        "image_id": "11342_0000.png",
+        "question": "Is there any visible construction or debris?",
+        "ground_truth": "Yes",
+        "type": "object existence",
+        "original_index": 17496
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_17546",
+        "image_id": "11355_0000.png",
+        "question": "What type of vehicles are primarily visible in the image?",
+        "ground_truth": "ships",
+        "type": "object category",
+        "original_index": 17546
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_17691",
+        "image_id": "11395_0000.png",
+        "question": "Where are the tire marks visible?",
+        "ground_truth": "tarmac",
+        "type": "object position",
+        "original_index": 17691
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_18024",
+        "image_id": "11505_0000.png",
+        "question": "What is the shape of the ground track field?",
+        "ground_truth": "elliptical",
+        "type": "object shape",
+        "original_index": 18024
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_18210",
+        "image_id": "11558_0000.png",
+        "question": "Is there any green space adjacent to the basketball court?",
+        "ground_truth": "yes",
+        "type": "object existence",
+        "original_index": 18210
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_18217",
+        "image_id": "11561_0000.png",
+        "question": "What color appears on the deck of the ship?",
+        "ground_truth": "gray",
+        "type": "object color",
+        "original_index": 18217
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_18231",
+        "image_id": "11564_0000.png",
+        "question": "Are trees present in the garden area?",
+        "ground_truth": "Yes",
+        "type": "object existence",
+        "original_index": 18231
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_18965",
+        "image_id": "P0019_0103.png",
+        "question": "How many small vehicles are in the image?",
+        "ground_truth": "1",
+        "type": "object quantity",
+        "original_index": 18965
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_19213",
+        "image_id": "P0143_0000.png",
+        "question": "What is the position of the soccer-ball field relative to the ground-track field?",
+        "ground_truth": "Adjacent",
+        "type": "object position",
+        "original_index": 19213
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_20622",
+        "image_id": "P0526_0008.png",
+        "question": "How many ships are visible in the image?",
+        "ground_truth": "3",
+        "type": "object quantity",
+        "original_index": 20622
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_20673",
+        "image_id": "P0550_0001.png",
+        "question": "Are there any houses visible in the image?",
+        "ground_truth": "Yes",
+        "type": "object existence",
+        "original_index": 20673
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_21252",
+        "image_id": "P0715_0000.png",
+        "question": "Which harbor is the largest in terms of relative size?",
+        "ground_truth": "Top-most",
+        "type": "object size",
+        "original_index": 21252
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_22059",
+        "image_id": "P0936_0017.png",
+        "question": "What object is largest in size?",
+        "ground_truth": "harbor",
+        "type": "object size",
+        "original_index": 22059
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_22298",
+        "image_id": "P0964_0004.png",
+        "question": "What is the primary object visible in the image?",
+        "ground_truth": "harbor",
+        "type": "object category",
+        "original_index": 22298
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_22541",
+        "image_id": "P0990_0000.png",
+        "question": "Is there a building visible near the swimming pool?",
+        "ground_truth": "No",
+        "type": "object existence",
+        "original_index": 22541
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_23283",
+        "image_id": "P1065_0040.png",
+        "question": "What type of area is depicted in the image?",
+        "ground_truth": "residential",
+        "type": "scene type",
+        "original_index": 23283
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_23526",
+        "image_id": "P1095_0016.png",
+        "question": "Where is the harbor of obj. id 2 structure located?",
+        "ground_truth": "Left",
+        "type": "object position",
+        "original_index": 23526
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_23700",
+        "image_id": "P1137_0003.png",
+        "question": "How many planes are visible in the image?",
+        "ground_truth": "2",
+        "type": "object quantity",
+        "original_index": 23700
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_23723",
+        "image_id": "P1143_0035.png",
+        "question": "Is there any grass visible around the plane?",
+        "ground_truth": "yes",
+        "type": "object existence",
+        "original_index": 23723
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_23909",
+        "image_id": "P1156_0010.png",
+        "question": "What is the quality of the image?",
+        "ground_truth": "high",
+        "type": "image",
+        "original_index": 23909
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_24260",
+        "image_id": "P1230_0005.png",
+        "question": "What structural feature connects two parts of the landscape?",
+        "ground_truth": "Bridge",
+        "type": "object category",
+        "original_index": 24260
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_24807",
+        "image_id": "P1273_0002.png",
+        "question": "What is the relative size of the ships?",
+        "ground_truth": "small",
+        "type": "object size",
+        "original_index": 24807
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_24867",
+        "image_id": "P1275_0028.png",
+        "question": "Is the image taken in color or grayscale?",
+        "ground_truth": "grayscale",
+        "type": "image",
+        "original_index": 24867
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_24898",
+        "image_id": "P1275_0047.png",
+        "question": "Where is the isolated ship located within the image?",
+        "ground_truth": "top-right",
+        "type": "object position",
+        "original_index": 24898
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_24911",
+        "image_id": "P1275_0055.png",
+        "question": "Are the ships positioned on the water?",
+        "ground_truth": "Yes",
+        "type": "object existence",
+        "original_index": 24911
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_25928",
+        "image_id": "P1376_0061.png",
+        "question": "What is the object on the left side of the image?",
+        "ground_truth": "plane",
+        "type": "object category",
+        "original_index": 25928
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_26175",
+        "image_id": "P1384_0002.png",
+        "question": "Are there any swimming pools in the image?",
+        "ground_truth": "Yes",
+        "type": "object existence",
+        "original_index": 26175
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_26290",
+        "image_id": "P1384_0044.png",
+        "question": "What type of area is shown in the image?",
+        "ground_truth": "Residential",
+        "type": "scene type",
+        "original_index": 26290
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_27493",
+        "image_id": "P1410_0118.png",
+        "question": "What is the color of the small vehicle?",
+        "ground_truth": "Red",
+        "type": "object color",
+        "original_index": 27493
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_27651",
+        "image_id": "P1456_0008.png",
+        "question": "How many basketball courts are visible in the image?",
+        "ground_truth": "4",
+        "type": "object quantity",
+        "original_index": 27651
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_27696",
+        "image_id": "P1463_0022.png",
+        "question": "What type of area is depicted in the image?",
+        "ground_truth": "urban",
+        "type": "scene type",
+        "original_index": 27696
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_28077",
+        "image_id": "P1476_0006.png",
+        "question": "Is the small vehicle completely within the parking space?",
+        "ground_truth": "No",
+        "type": "object position",
+        "original_index": 28077
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_29439",
+        "image_id": "P1754_0004.png",
+        "question": "What type of facility is visible in the image?",
+        "ground_truth": "industrial",
+        "type": "scene type",
+        "original_index": 29439
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_29714",
+        "image_id": "P1809_0089.png",
+        "question": "What color is the small vehicle?",
+        "ground_truth": "blue",
+        "type": "object color",
+        "original_index": 29714
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_30071",
+        "image_id": "P1854_0109.png",
+        "question": "Is there a visible structure that spans nearly half the image width?",
+        "ground_truth": "Yes",
+        "type": "object existence",
+        "original_index": 30071
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_30108",
+        "image_id": "P1854_0121.png",
+        "question": "How many unique large vehicles are visible in the image?",
+        "ground_truth": "1",
+        "type": "object quantity",
+        "original_index": 30108
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_30294",
+        "image_id": "P1854_0215.png",
+        "question": "How many large vehicles are visible in the image?",
+        "ground_truth": "2",
+        "type": "object quantity",
+        "original_index": 30294
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_32717",
+        "image_id": "P2610_0004.png",
+        "question": "What grid pattern is visible in the paved area?",
+        "ground_truth": "grid of poles",
+        "type": "object shape",
+        "original_index": 32717
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_33118",
+        "image_id": "P2689_0018.png",
+        "question": "What is the main structure visible in the image?",
+        "ground_truth": "airport",
+        "type": "scene type",
+        "original_index": 33118
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_35005",
+        "image_id": "P4151_0025.png",
+        "question": "What natural feature can be seen on the bottom right of the image?",
+        "ground_truth": "Tree area",
+        "type": "object existence",
+        "original_index": 35005
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_35142",
+        "image_id": "P4151_0069.png",
+        "question": "Is the vehicle in the top-left corner fully contained within the image frame?",
+        "ground_truth": "No",
+        "type": "object existence",
+        "original_index": 35142
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_35322",
+        "image_id": "P4627_0000.png",
+        "question": "Is there any body of water clearly visible in the image?",
+        "ground_truth": "No",
+        "type": "object existence",
+        "original_index": 35322
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_35713",
+        "image_id": "P5789_1146.png",
+        "question": "What class does the distinguishable object in the bottom-right belong to?",
+        "ground_truth": "storage-tank",
+        "type": "object category",
+        "original_index": 35713
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_35741",
+        "image_id": "P5789_1246.png",
+        "question": "Is the image in color or grayscale?",
+        "ground_truth": "grayscale",
+        "type": "image",
+        "original_index": 35741
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_36178",
+        "image_id": "P5789_2822.png",
+        "question": "What type of structures are seen on the left side of the image?",
+        "ground_truth": "bridges",
+        "type": "object category",
+        "original_index": 36178
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_36500",
+        "image_id": "P6687_0143.png",
+        "question": "What color is the ship in the central part of the image?",
+        "ground_truth": "White",
+        "type": "object color",
+        "original_index": 36500
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_36781",
+        "image_id": "P8287_0082.png",
+        "question": "How many vehicles are visible?",
+        "ground_truth": "10",
+        "type": "object quantity",
+        "original_index": 36781
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_36789",
+        "image_id": "P8287_0083.png",
+        "question": "Which direction do the trees cast shadows?",
+        "ground_truth": "Left",
+        "type": "reasoning",
+        "original_index": 36789
+      },
+      {
+        "task": "vqa",
+        "sample_id": "vqa_37170",
+        "image_id": "P8656_0100.png",
+        "question": "Are all vehicles parked in a straight line?",
+        "ground_truth": "No",
+        "type": "reasoning",
+        "original_index": 37170
+      }
+    ],
+    "captioning": [
+      {
+        "task": "captioning",
+        "sample_id": "captioning_9",
+        "image_id": "05872_0000.png",
+        "question": "Describe the image in detail",
+        "ground_truth": "The image, sourced from GoogleEarth, shows a portion of a landscape with notable features including an expressway toll station situated at the bottom part of the frame. The toll station is characterized by its distinct structure at the bottom edge of the image, which is accompanied by two vehicles in its vicinity. The first vehicle is positioned middle-right within the frame. The second vehicle is located bottom-right. Vegetation and infrastructure elements are also visible around the toll station and vehicles.",
+        "type": "caption",
+        "original_index": 9
+      },
+      {
+        "task": "captioning",
+        "sample_id": "captioning_53",
+        "image_id": "05936_0000.png",
+        "question": "Describe the image in detail",
+        "ground_truth": "The image sourced from GoogleEarth shows an expressway service area adjacent to a roadway. There is a small vehicle located in the middle-right part of the image, parked near other structures.",
+        "type": "caption",
+        "original_index": 53
+      },
+      {
+        "task": "captioning",
+        "sample_id": "captioning_188",
+        "image_id": "06115_0000.png",
+        "question": "Describe the image in detail",
+        "ground_truth": "This is an aerial image from Google Earth showcasing a rural landscape with distinct windmills. There are three windmills visible in the image, each positioned at different points. The landscape is a mix of open fields and sparsely distributed trees. The windmills are located towards the top-left, top-middle, and middle-left portions of the frame.",
+        "type": "caption",
+        "original_index": 188
+      },
+      {
+        "task": "captioning",
+        "sample_id": "captioning_319",
+        "image_id": "06280_0000.png",
+        "question": "Describe the image in detail",
+        "ground_truth": "An aerial view from GoogleEarth showing part of a rural landscape, dominated by large, mostly brown agricultural fields and few visible windmills. The fields are devoid of any remarkable vegetation. There is a small cluster of buildings to the bottom right.",
+        "type": "caption",
+        "original_index": 319
+      },
+      {
+        "task": "captioning",
+        "sample_id": "captioning_771",
+        "image_id": "06846_0000.png",
+        "question": "Describe the image in detail",
+        "ground_truth": "This color aerial image from GoogleEarth showcases a large bridge crossing over a body of water, with surrounding urban features including houses with orange rooftops on the left. The bridge is a significant infrastructure, providing connectivity and appearing wide enough to support multiple lanes of traffic.",
+        "type": "caption",
+        "original_index": 771
+      },
+      {
+        "task": "captioning",
+        "sample_id": "captioning_949",
+        "image_id": "07078_0000.png",
+        "question": "Describe the image in detail",
+        "ground_truth": "The aerial image sourced from GoogleEarth showcases an expressway with two service areas and an overpass. The two service areas are located in close proximity, with the left-most one being further north on the image. An overpass is situated to the north of both service areas, which allows passage over the expressway. The surrounding area presents a mix of wooded terrain, open fields, and some additional roads.",
+        "type": "caption",
+        "original_index": 949
+      },
+      {
+        "task": "captioning",
+        "sample_id": "captioning_1040",
+        "image_id": "07187_0000.png",
+        "question": "Describe the image in detail",
+        "ground_truth": "The image sourced from GoogleEarth features an aerial view of a sports complex with two prominent facilities. A large stadium with a distinctive round shape is evident on the left side of the image. Adjacent to it on the right, there is an athletics track and field with a characteristic oval shape and marked lanes.",
+        "type": "caption",
+        "original_index": 1040
+      },
+      {
+        "task": "captioning",
+        "sample_id": "captioning_1489",
+        "image_id": "07739_0000.png",
+        "question": "Describe the image in detail",
+        "ground_truth": "This image from GoogleEarth features a parking area with vehicles and an adjacent baseball field. There are five vehicles visible, with two vehicles located on the top part of the parking area and three vehicles placed along the bottom-most edge of the parking area. The baseball field occupies a larger Southern portion of the image and is enclosed by a perimeter fence.",
+        "type": "caption",
+        "original_index": 1489
+      },
+      {
+        "task": "captioning",
+        "sample_id": "captioning_1743",
+        "image_id": "08063_0000.png",
+        "question": "Describe the image in detail",
+        "ground_truth": "The image, sourced from GoogleEarth, presents a color view of a portion of a landscape featuring a water body and two bridges running parallel to each other over the water body. One of the bridges is located closer to the top edge of the image, while the other is positioned close to the bottom edge.",
+        "type": "caption",
+        "original_index": 1743
+      },
+      {
+        "task": "captioning",
+        "sample_id": "captioning_1796",
+        "image_id": "08122_0000.png",
+        "question": "Describe the image in detail",
+        "ground_truth": "Aerial view of a recreational area from GoogleEarth featuring a single large baseball field with a diamond-shaped infield and an adjacent grassy outfield.",
+        "type": "caption",
+        "original_index": 1796
+      },
+      {
+        "task": "captioning",
+        "sample_id": "captioning_1827",
+        "image_id": "08159_0000.png",
+        "question": "Describe the image in detail",
+        "ground_truth": "The satellite image from Google Earth features a landscape with a body of water surrounded by land and various patches of terrain. A distinct man-made structure, a dam, is present, extending from the mid-right side towards the bottom of the frame.",
+        "type": "caption",
+        "original_index": 1827
+      },
+      {
+        "task": "captioning",
+        "sample_id": "captioning_1832",
+        "image_id": "08166_0000.png",
+        "question": "Describe the image in detail",
+        "ground_truth": "The image sourced from GoogleEarth presents a landscape featuring a large stadium with a rectangular field surrounded by green areas. Adjacent to the stadium, there are multiple tennis courts in the bottom-right corner of the image. The surroundings include various green expanses and patches of different vegetation.",
+        "type": "caption",
+        "original_index": 1832
+      },
+      {
+        "task": "captioning",
+        "sample_id": "captioning_1876",
+        "image_id": "08218_0000.png",
+        "question": "Describe the image in detail",
+        "ground_truth": "The image sourced from GoogleEarth presents a terrain featuring a small baseball field. The field takes up a significant portion of the bottom-left regions of the scene and is marked by the characteristic infield dirt and diamond shape. The surrounding area is largely grassy patches with some areas of brown.",
+        "type": "caption",
+        "original_index": 1876
+      },
+      {
+        "task": "captioning",
+        "sample_id": "captioning_2266",
+        "image_id": "08706_0000.png",
+        "question": "Describe the image in detail",
+        "ground_truth": "The aerial image from GoogleEarth showcases a street scene with five vehicles. The vehicles are positioned at the bottom part of the image.",
+        "type": "caption",
+        "original_index": 2266
+      },
+      {
+        "task": "captioning",
+        "sample_id": "captioning_2504",
+        "image_id": "09003_0000.png",
+        "question": "Describe the image in detail",
+        "ground_truth": "This aerial image, sourced from GoogleEarth, features a small dam located on a large body of water alongside forested patches. The dam spans across the bottom right of the landscape.",
+        "type": "caption",
+        "original_index": 2504
+      },
+      {
+        "task": "captioning",
+        "sample_id": "captioning_2591",
+        "image_id": "09104_0000.png",
+        "question": "Describe the image in detail",
+        "ground_truth": "This aerial image sourced from GoogleEarth depicts a section of an overpass and roads with vehicles. There is an overpass stretching diagonally from the mid-left to the bottom-right of the image. On the right side of the overpass, a large vehicle is located at the bottom-right corner, while another vehicle is towards the top-right corner. Another vehicle is near the middle-right edge of the image.",
+        "type": "caption",
+        "original_index": 2591
+      },
+      {
+        "task": "captioning",
+        "sample_id": "captioning_2621",
+        "image_id": "09141_0000.png",
+        "question": "Describe the image in detail",
+        "ground_truth": "A satellite image from GoogleEarth displays two ships floating on a water body. The top ship is located towards the center of the image and features a predominantly white color with traces of blue. The water body shows variations in its hues, ranging from darker to lighter shades of blue varying depths or sea.",
+        "type": "caption",
+        "original_index": 2621
+      },
+      {
+        "task": "captioning",
+        "sample_id": "captioning_2646",
+        "image_id": "09174_0000.png",
+        "question": "Describe the image in detail",
+        "ground_truth": "An aerial view of an urban area featuring a variety of buildings and a stadium from GoogleEarth. The neighborhood includes houses with reddish-brown rooftops interspersed with greenery. Roads crisscross the area, and a stadium with a large green field and seating area is situated at the bottom right-hand side of the image.",
+        "type": "caption",
+        "original_index": 2646
+      },
+      {
+        "task": "captioning",
+        "sample_id": "captioning_2927",
+        "image_id": "09539_0000.png",
+        "question": "Describe the image in detail",
+        "ground_truth": "The image, sourced from GoogleEarth, presents an aerial view of a small baseball field, characterized by its diamond shape with a dirt infield and green outfield. Surrounding the baseball field are various elements such as roads, sitting areas, and patches of vegetation.",
+        "type": "caption",
+        "original_index": 2927
+      },
+      {
+        "task": "captioning",
+        "sample_id": "captioning_3258",
+        "image_id": "09960_0000.png",
+        "question": "Describe the image in detail",
+        "ground_truth": "The image from GoogleEarth features a small stadium in the lower right quadrant, with its rectangular shape and light-colored roof clearly visible. Adjacent to the stadium, there is dense greenery and multiple parallel tracks that suggest a railway yard to the west. To the north of the image, a small overpass can be observed, characterized by its straight alignment over the tracks. Surrounding the visible infrastructure are scattered buildings and an industrial area to the east of the stadium.",
+        "type": "caption",
+        "original_index": 3258
+      },
+      {
+        "task": "captioning",
+        "sample_id": "captioning_3593",
+        "image_id": "10369_0000.png",
+        "question": "Describe the image in detail",
+        "ground_truth": "The image displays a landscape with windmills captured by Google Earth. There are three windmills in the scene, placed on a dry, barren field with subtle variations in the brown tones of the earth. The windmills do not appear to be in close proximity to each other and are distributed across the field. The backdrop includes hints of greenery starting to show through at the lower edge of the image.",
+        "type": "caption",
+        "original_index": 3593
+      },
+      {
+        "task": "captioning",
+        "sample_id": "captioning_3923",
+        "image_id": "10781_0000.png",
+        "question": "Describe the image in detail",
+        "ground_truth": "The image, sourced from GoogleEarth, showcases a curved overpass with visible road markings and several vehicles in different positions. A unique overpass curves from the lower left to the upper right part of the image. The overpass features lane demarcations and one vehicle appears to be on it.",
+        "type": "caption",
+        "original_index": 3923
+      },
+      {
+        "task": "captioning",
+        "sample_id": "captioning_3946",
+        "image_id": "10808_0000.png",
+        "question": "Describe the image in detail",
+        "ground_truth": "The image, sourced from GoogleEarth, shows a view of a parking area with a variety of vehicles parked on it. There are four large vehicles and one smaller vehicle visible. Two of the large vehicles are situated at the top and bottom of the view, while the smaller vehicle is parked closest to the top of the image. Grass areas surround the parking area, adding a touch of greenery to the scene.",
+        "type": "caption",
+        "original_index": 3946
+      },
+      {
+        "task": "captioning",
+        "sample_id": "captioning_4119",
+        "image_id": "11014_0000.png",
+        "question": "Describe the image in detail",
+        "ground_truth": "The image, acquired from GoogleEarth, shows a top-down view of tennis courts. There are four tennis courts aligned parallel to each other. The two tennis courts on the ends are unobstructed and clearly visible; however, it is worth noting that the two tennis courts in the center are obscured and less distinguishable. Each court is enclosed by a fence and features the typical rectangular layout with apparent playing lines. Surrounding the courts, there is vegetation and pathways.",
+        "type": "caption",
+        "original_index": 4119
+      },
+      {
+        "task": "captioning",
+        "sample_id": "captioning_4315",
+        "image_id": "11262_0000.png",
+        "question": "Describe the image in detail",
+        "ground_truth": "This is a high-resolution aerial image sourced from Google Earth. The image captures a combination of architectural structures and green areas. Dominating the scene is a small stadium with a running track and an adjacent field, with stands surrounding the track clearly visible. Due to the image being cut off on the right side, one can infer that the stadium extends beyond the visible frame. The surrounding area includes a parking lot filled with cars, numerous trees providing greenery, various buildings with different roof shapes, and a railway line on the far left.",
+        "type": "caption",
+        "original_index": 4315
+      },
+      {
+        "task": "captioning",
+        "sample_id": "captioning_4371",
+        "image_id": "11333_0000.png",
+        "question": "Describe the image in detail",
+        "ground_truth": "The image, sourced from GoogleEarth, shows an overhead view of a small baseball field with an adjacent building and parking lot. Clusters of trees surround the area with varying shades of green, and a structured landscape is noticeable. On the edges, there are several vehicles, with one being the top-most vehicle in the top-left section of the frame.",
+        "type": "caption",
+        "original_index": 4371
+      },
+      {
+        "task": "captioning",
+        "sample_id": "captioning_4808",
+        "image_id": "P0143_0001.png",
+        "question": "Describe the image in detail",
+        "ground_truth": "The aerial image sourced from GoogleEarth with medium resolution shows a coastal urban area with a soccer ball field and a ground track field situated closely to each other surrounded by roads and residential housing. The soccer ball field is situated to the right side, ground track field's oval shape with internal tracks for running events is just beside it.",
+        "type": "caption",
+        "original_index": 4808
+      },
+      {
+        "task": "captioning",
+        "sample_id": "captioning_4889",
+        "image_id": "P0186_0001.png",
+        "question": "Describe the image in detail",
+        "ground_truth": "The high-resolution image from GoogleEarth displays three tennis courts aligned side by side. On the right side is court, with clear court lines painted on the surface. Third court is visible on the left.",
+        "type": "caption",
+        "original_index": 4889
+      },
+      {
+        "task": "captioning",
+        "sample_id": "captioning_5038",
+        "image_id": "P0368_0001.png",
+        "question": "Describe the image in detail",
+        "ground_truth": "This high-resolution image from GoogleEarth features a parking area adjacent to a small soccer-ball field. Both the field and the parking area are surrounded by trees. The parking area contains vehicles, while the field is well-defined with visible markings. In the bottom left of the image, there are three small vehicles.",
+        "type": "caption",
+        "original_index": 5038
+      },
+      {
+        "task": "captioning",
+        "sample_id": "captioning_5310",
+        "image_id": "P0683_0008.png",
+        "question": "Describe the image in detail",
+        "ground_truth": "The high-resolution image from GoogleEarth displays a dark expanse of water with two distinguishable ships in the top region. The ship located towards the top middle is small in size and positioned towards the right. Meanwhile, another small ship is situated more towards the left side at the top of the image.",
+        "type": "caption",
+        "original_index": 5310
+      },
+      {
+        "task": "captioning",
+        "sample_id": "captioning_5573",
+        "image_id": "P0962_0003.png",
+        "question": "Describe the image in detail",
+        "ground_truth": "The high-resolution image from GoogleEarth displays a water body featuring three small harbors. One harbor is positioned on the right side of the image. Another harbor is visible at the center of the image. The third harbor is located on the left side of the image.",
+        "type": "caption",
+        "original_index": 5573
+      },
+      {
+        "task": "captioning",
+        "sample_id": "captioning_5947",
+        "image_id": "P1122_0031.png",
+        "question": "Describe the image in detail",
+        "ground_truth": "The image, sourced from GoogleEarth, contains a small plane on a tarmac.",
+        "type": "caption",
+        "original_index": 5947
+      },
+      {
+        "task": "captioning",
+        "sample_id": "captioning_6126",
+        "image_id": "P1225_0059.png",
+        "question": "Describe the image in detail",
+        "ground_truth": "This is a high-resolution grayscale image sourced from GF showing a maritime scene with two ships. The ships are positioned roughly in the top and bottom regions of the frame.",
+        "type": "caption",
+        "original_index": 6126
+      },
+      {
+        "task": "captioning",
+        "sample_id": "captioning_6252",
+        "image_id": "P1269_0033.png",
+        "question": "Describe the image in detail",
+        "ground_truth": "The high-resolution grayscale image provided by GF features an area with agricultural fields, structures resembling houses, and a small body of water. There is a small bridge situated at the bottom left of the image.",
+        "type": "caption",
+        "original_index": 6252
+      },
+      {
+        "task": "captioning",
+        "sample_id": "captioning_6304",
+        "image_id": "P1314_0042.png",
+        "question": "Describe the image in detail",
+        "ground_truth": "The grayscale high-resolution image provided by the GF source features a landscape predominantly occupied by structures that resemble an industrial area. A noticeable construction within the image is a bridge located at the bottom part, spanning over a water channel.",
+        "type": "caption",
+        "original_index": 6304
+      },
+      {
+        "task": "captioning",
+        "sample_id": "captioning_6916",
+        "image_id": "P1463_0012.png",
+        "question": "Describe the image in detail",
+        "ground_truth": "The high-resolution image sourced from GoogleEarth features an area with buildings that have red and gray rooftops. A unique small vehicle is visible at the bottom right of the image.",
+        "type": "caption",
+        "original_index": 6916
+      },
+      {
+        "task": "captioning",
+        "sample_id": "captioning_7123",
+        "image_id": "P1547_0024.png",
+        "question": "Describe the image in detail",
+        "ground_truth": "This high-resolution grayscale image sourced from JL features an urban scene with a prominent curved bridge in the bottom-left corner. The landscape is composed of various structures which include residential, commercial, and institutional buildings.",
+        "type": "caption",
+        "original_index": 7123
+      },
+      {
+        "task": "captioning",
+        "sample_id": "captioning_7433",
+        "image_id": "P1770_0027.png",
+        "question": "Describe the image in detail",
+        "ground_truth": "This high-resolution grayscale aerial photograph provided by JL captures a detailed view of an urban area. A bridge can be seen in the bottom right section of the image. The bridge's presence suggests a transportation network amidst a dense arrangement of buildings, roads, and possibly vegetation.",
+        "type": "caption",
+        "original_index": 7433
+      },
+      {
+        "task": "captioning",
+        "sample_id": "captioning_7668",
+        "image_id": "P1903_0007.png",
+        "question": "Describe the image in detail",
+        "ground_truth": "The high-resolution aerial image provided by GoogleEarth features a recreational area with sports facilities. The facilities visible include a baseball diamond located near the upper left side of the photo and a series of tennis courts aligned adjacent to a parking area. The tennis courts are arranged next to each other.",
+        "type": "caption",
+        "original_index": 7668
+      },
+      {
+        "task": "captioning",
+        "sample_id": "captioning_8005",
+        "image_id": "P2404_0038.png",
+        "question": "Describe the image in detail",
+        "ground_truth": "This high-resolution image from GoogleEarth features a curvilinear overpass bridge crossing over a river in the bottom-right part of the frame. Surrounding the bridge are green areas and a building with a large roof adjacent to the river's edge.",
+        "type": "caption",
+        "original_index": 8005
+      },
+      {
+        "task": "captioning",
+        "sample_id": "captioning_8085",
+        "image_id": "P2504_0006.png",
+        "question": "Describe the image in detail",
+        "ground_truth": "The image, sourced from GoogleEarth with a high resolution, showcases a suburban area. There is a dense cluster of houses, which are surrounded by trees and green spaces. A few agricultural fields are visible as well. Notably, a highway traverses the image vertically. In addition an overpass bridge situated at the bottom right.",
+        "type": "caption",
+        "original_index": 8085
+      },
+      {
+        "task": "captioning",
+        "sample_id": "captioning_8201",
+        "image_id": "P2599_0006.png",
+        "question": "Describe the image in detail",
+        "ground_truth": "The image, sourced from GoogleEarth with high resolution, captures a top-down view of two adjacent tennis courts enclosed by fences. Both courts have a light-brown surface complemented by white boundary lines, and the courts are oriented horizontally in the frame. Between the courts, there is , indicating the separation of the two playing fields.",
+        "type": "caption",
+        "original_index": 8201
+      },
+      {
+        "task": "captioning",
+        "sample_id": "captioning_8317",
+        "image_id": "P2678_0049.png",
+        "question": "Describe the image in detail",
+        "ground_truth": "The image sourced from GoogleEarth shows a high-resolution view of an industrial area. A small storage tank is located at the bottom right of the image.",
+        "type": "caption",
+        "original_index": 8317
+      },
+      {
+        "task": "captioning",
+        "sample_id": "captioning_8348",
+        "image_id": "P2701_0045.png",
+        "question": "Describe the image in detail",
+        "ground_truth": "The high-resolution image from GoogleEarth features a maritime setting with large infrastructure for handling cargo. There are container cranes positioned towards the top part of the image. Additionally, there are ships present, varying in size and orientation. Among the ships, one is docked at the far right side of the image near the bottom edge.",
+        "type": "caption",
+        "original_index": 8348
+      },
+      {
+        "task": "captioning",
+        "sample_id": "captioning_8669",
+        "image_id": "P2802_0013.png",
+        "question": "Describe the image in detail",
+        "ground_truth": "The high-resolution image sourced from Google Earth captures a section of an airport tarmac with various details. At the center, there's a distinct tarmac design with multiple markings. Surrounding the tarmac area are structures that appear to be part of the airport facilities, along with a variety of equipment and vehicles scattered around.",
+        "type": "caption",
+        "original_index": 8669
+      },
+      {
+        "task": "captioning",
+        "sample_id": "captioning_8689",
+        "image_id": "P2802_0068.png",
+        "question": "Describe the image in detail",
+        "ground_truth": "The high-resolution image from GoogleEarth shows a segment of a transportation network with a large overpass bridge. There are visible marks of vehicular presence, notably three small vehicles located at distinct positions on the roads. One vehicle is on the top-middle road near the bridge, another on the top-left section of the image, and a third can be spotted on the middle-left road, closer to the bottom of the image.",
+        "type": "caption",
+        "original_index": 8689
+      },
+      {
+        "task": "captioning",
+        "sample_id": "captioning_8797",
+        "image_id": "P4151_0068.png",
+        "question": "Describe the image in detail",
+        "ground_truth": "The aerial image features high resolution quality capturing a scene with a number of objects including vehicles and buildings. There are three small vehicles depicted in the image: one in the middle-right area near the top of the frame.",
+        "type": "caption",
+        "original_index": 8797
+      },
+      {
+        "task": "captioning",
+        "sample_id": "captioning_8837",
+        "image_id": "P4265_0003.png",
+        "question": "Describe the image in detail",
+        "ground_truth": "The overhead image, sourced from GoogleEarth, showcases an airport facility with small-sized characteristics and various infrastructure elements such as runways, taxiways, and adjacent buildings. In the top-right section of the image, there is a distinct small ground track field surrounded by other constructs.",
+        "type": "caption",
+        "original_index": 8837
+      },
+      {
+        "task": "captioning",
+        "sample_id": "captioning_9064",
+        "image_id": "P5789_3041.png",
+        "question": "Describe the image in detail",
+        "ground_truth": "This high-resolution grayscale aerial image provided by GF features a section of a suburban area with houses and roads prominently visible. The image includes a small baseball diamond located among several residential streets and houses.",
+        "type": "caption",
+        "original_index": 9064
+      },
+      {
+        "task": "captioning",
+        "sample_id": "captioning_9295",
+        "image_id": "P8656_0099.png",
+        "question": "Describe the image in detail",
+        "ground_truth": "The aerial image of high resolution displays a section of a street featuring vehicles and buildings. In this section, there is a collection of small vehicles on the road, with some cars closer to the road's edges while others are near the middle lane lines. Buildings are visible on one side of the street.",
+        "type": "caption",
+        "original_index": 9295
+      }
+    ],
+    "referring": [
+      {
+        "task": "referring",
+        "sample_id": "referring_344",
+        "image_id": "06152_0000.png",
+        "question": "The baseball field visible in the image is characterized by its classic diamond shape with infield dirt.",
+        "ground_truth": "{<17><35><57><73>}",
+        "type": "ref",
+        "original_index": 344
+      },
+      {
+        "task": "referring",
+        "sample_id": "referring_1049",
+        "image_id": "06741_0000.png",
+        "question": "The small stadium, with its green field visible, is situated in the lower right quadrant of the image.",
+        "ground_truth": "{<48><41><100><77>}",
+        "type": "ref",
+        "original_index": 1049
+      },
+      {
+        "task": "referring",
+        "sample_id": "referring_1133",
+        "image_id": "06812_0000.png",
+        "question": "The vehicle closer to the left edge at the very bottom of the image is smaller in size.",
+        "ground_truth": "{<33><96><41><99>}",
+        "type": "ref",
+        "original_index": 1133
+      },
+      {
+        "task": "referring",
+        "sample_id": "referring_1290",
+        "image_id": "06925_0000.png",
+        "question": "The baseball field is located in the bottom-middle area.",
+        "ground_truth": "{<58><80><62><83>}",
+        "type": "ref",
+        "original_index": 1290
+      },
+      {
+        "task": "referring",
+        "sample_id": "referring_1403",
+        "image_id": "07021_0000.png",
+        "question": "The windmill located near the bottom edge in the left half of the image.",
+        "ground_truth": "{<18><88><24><92>}",
+        "type": "ref",
+        "original_index": 1403
+      },
+      {
+        "task": "referring",
+        "sample_id": "referring_1982",
+        "image_id": "07467_0000.png",
+        "question": "The bridge located in the middle-right of the image.",
+        "ground_truth": "{<78><52><90><55>}",
+        "type": "ref",
+        "original_index": 1982
+      },
+      {
+        "task": "referring",
+        "sample_id": "referring_2060",
+        "image_id": "07535_0000.png",
+        "question": "The left-most tennis court is partially cropped by the edge of the image.",
+        "ground_truth": "{<12><57><41><92>}",
+        "type": "ref",
+        "original_index": 2060
+      },
+      {
+        "task": "referring",
+        "sample_id": "referring_2103",
+        "image_id": "07562_0000.png",
+        "question": "The baseball field is located in the bottom-right of the image.",
+        "ground_truth": "{<68><69><98><98>}",
+        "type": "ref",
+        "original_index": 2103
+      },
+      {
+        "task": "referring",
+        "sample_id": "referring_2705",
+        "image_id": "08059_0000.png",
+        "question": "The large airplane located at the bottom right quadrant of the image.",
+        "ground_truth": "{<53><42><100><97>}",
+        "type": "ref",
+        "original_index": 2705
+      },
+      {
+        "task": "referring",
+        "sample_id": "referring_3295",
+        "image_id": "08520_0000.png",
+        "question": "The vehicle is situated more to the right of the image, is isolated from the other vehicles.",
+        "ground_truth": "{<65><25><73><36>}",
+        "type": "ref",
+        "original_index": 3295
+      },
+      {
+        "task": "referring",
+        "sample_id": "referring_3470",
+        "image_id": "08651_0000.png",
+        "question": "The baseball field is located on the left side of the image, featuring a diamond shape with brown dirt in the infield.",
+        "ground_truth": "{<3><25><24><45>}",
+        "type": "ref",
+        "original_index": 3470
+      },
+      {
+        "task": "referring",
+        "sample_id": "referring_3681",
+        "image_id": "08810_0000.png",
+        "question": "The ship located in the bottom right corner of the image.",
+        "ground_truth": "{<60><61><91><96>}",
+        "type": "ref",
+        "original_index": 3681
+      },
+      {
+        "task": "referring",
+        "sample_id": "referring_3770",
+        "image_id": "08880_0000.png",
+        "question": "The expressway toll station is visible with several lanes, located on the lower right side of the image.",
+        "ground_truth": "{<66><43><97><70>}",
+        "type": "ref",
+        "original_index": 3770
+      },
+      {
+        "task": "referring",
+        "sample_id": "referring_4061",
+        "image_id": "09110_0000.png",
+        "question": "The tennis court positioned near the bottom-right corner of the image is marked by its reddish surface and a clear line demarcating the boundary of the play area.",
+        "ground_truth": "{<67><71><91><100>}",
+        "type": "ref",
+        "original_index": 4061
+      },
+      {
+        "task": "referring",
+        "sample_id": "referring_4342",
+        "image_id": "09335_0000.png",
+        "question": "The windmill is located at the bottom of the image.",
+        "ground_truth": "{<58><84><73><100>}",
+        "type": "ref",
+        "original_index": 4342
+      },
+      {
+        "task": "referring",
+        "sample_id": "referring_5107",
+        "image_id": "09951_0000.png",
+        "question": "The small stadium, identified by a distinct U-shaped structure with an encircling track, is situated at the center of the image, amidst residential buildings.",
+        "ground_truth": "{<45><38><83><99>}",
+        "type": "ref",
+        "original_index": 5107
+      },
+      {
+        "task": "referring",
+        "sample_id": "referring_5539",
+        "image_id": "10271_0000.png",
+        "question": "The circular storage tank with a dark rim and light top located at her bottom right in the image.",
+        "ground_truth": "{<66><65><100><100>}",
+        "type": "ref",
+        "original_index": 5539
+      },
+      {
+        "task": "referring",
+        "sample_id": "referring_6118",
+        "image_id": "10728_0000.png",
+        "question": "The stadium with a green field is located on the right side of the image.",
+        "ground_truth": "{<50><32><100><100>}",
+        "type": "ref",
+        "original_index": 6118
+      },
+      {
+        "task": "referring",
+        "sample_id": "referring_6537",
+        "image_id": "11061_0000.png",
+        "question": "The tennis court, identifiable by its rectangular shape with clear white lines and located at the bottom of the image, includes several individual courts grouped together.",
+        "ground_truth": "{<10><80><35><100>}",
+        "type": "ref",
+        "original_index": 6537
+      },
+      {
+        "task": "referring",
+        "sample_id": "referring_6932",
+        "image_id": "11371_0000.png",
+        "question": "The storage tank with the white roof, located towards the right side of the image.",
+        "ground_truth": "{<72><53><89><67>}",
+        "type": "ref",
+        "original_index": 6932
+      },
+      {
+        "task": "referring",
+        "sample_id": "referring_7177",
+        "image_id": "11563_0000.png",
+        "question": "A compact harbor is situated at the bottom-left of the image, characterized by its relatively small size and lesser number of visible docks.",
+        "ground_truth": "{<6><81><8><84>}",
+        "type": "ref",
+        "original_index": 7177
+      },
+      {
+        "task": "referring",
+        "sample_id": "referring_7397",
+        "image_id": "P0019_0000.png",
+        "question": "The vehicle is parked on a driveway, located near the bottom-middle of the image.",
+        "ground_truth": "{<48><67><55><77>}",
+        "type": "ref",
+        "original_index": 7397
+      },
+      {
+        "task": "referring",
+        "sample_id": "referring_7787",
+        "image_id": "P0179_0049.png",
+        "question": "In the middle-left portion of the image, a small-vehicle is.",
+        "ground_truth": "{<5><33><13><39>}",
+        "type": "ref",
+        "original_index": 7787
+      },
+      {
+        "task": "referring",
+        "sample_id": "referring_7962",
+        "image_id": "P0259_0012.png",
+        "question": "The ship is positioned at the lower third of the image, appearing just above the small plane.",
+        "ground_truth": "{<0><35><100><66>}",
+        "type": "ref",
+        "original_index": 7962
+      },
+      {
+        "task": "referring",
+        "sample_id": "referring_8479",
+        "image_id": "P0558_0000.png",
+        "question": "The small ship in the image is docked at the bottom edge of the water body.",
+        "ground_truth": "{<31><95><37><98>}",
+        "type": "ref",
+        "original_index": 8479
+      },
+      {
+        "task": "referring",
+        "sample_id": "referring_8645",
+        "image_id": "P0650_0002.png",
+        "question": "The vehicle is parked near the edge of the middle-right side of the image.",
+        "ground_truth": "{<95><36><99><47>}",
+        "type": "ref",
+        "original_index": 8645
+      },
+      {
+        "task": "referring",
+        "sample_id": "referring_8727",
+        "image_id": "P0683_0007.png",
+        "question": "The small vehicle at the center of the image.",
+        "ground_truth": "{<41><55><43><60>}",
+        "type": "ref",
+        "original_index": 8727
+      },
+      {
+        "task": "referring",
+        "sample_id": "referring_8835",
+        "image_id": "P0791_0001.png",
+        "question": "The baseball diamond with the home plate located at the lower-right corner of the image.",
+        "ground_truth": "{<4><6><95><92>}",
+        "type": "ref",
+        "original_index": 8835
+      },
+      {
+        "task": "referring",
+        "sample_id": "referring_9007",
+        "image_id": "P0887_0006.png",
+        "question": "The harbor located at the top of the image.",
+        "ground_truth": "{<25><12><48><34>}",
+        "type": "ref",
+        "original_index": 9007
+      },
+      {
+        "task": "referring",
+        "sample_id": "referring_9075",
+        "image_id": "P0910_0009.png",
+        "question": "The harbor can be observed at the bottom-most part of the image.",
+        "ground_truth": "{<68><51><100><89>}",
+        "type": "ref",
+        "original_index": 9075
+      },
+      {
+        "task": "referring",
+        "sample_id": "referring_9638",
+        "image_id": "P1005_0035.png",
+        "question": "The vehicle located on the driveway closest to the right edge of the image.",
+        "ground_truth": "{<72><57><75><60>}",
+        "type": "ref",
+        "original_index": 9638
+      },
+      {
+        "task": "referring",
+        "sample_id": "referring_9938",
+        "image_id": "P1066_0014.png",
+        "question": "Among the harbor structures, the one located on the bottom left corner of the image.",
+        "ground_truth": "{<48><83><91><100>}",
+        "type": "ref",
+        "original_index": 9938
+      },
+      {
+        "task": "referring",
+        "sample_id": "referring_10647",
+        "image_id": "P1323_0007.png",
+        "question": "The small bridge is situated at the bottom-right quadrant of the image.",
+        "ground_truth": "{<68><75><75><80>}",
+        "type": "ref",
+        "original_index": 10647
+      },
+      {
+        "task": "referring",
+        "sample_id": "referring_10809",
+        "image_id": "P1356_0035.png",
+        "question": "The small bridge is positioned in the top-middle section of the image.",
+        "ground_truth": "{<33><0><35><1>}",
+        "type": "ref",
+        "original_index": 10809
+      },
+      {
+        "task": "referring",
+        "sample_id": "referring_11004",
+        "image_id": "P1380_0011.png",
+        "question": "The largest vehicle is positioned at the right-most edge of the middle-right area.",
+        "ground_truth": "{<98><41><100><44>}",
+        "type": "ref",
+        "original_index": 11004
+      },
+      {
+        "task": "referring",
+        "sample_id": "referring_11302",
+        "image_id": "P1390_0072.png",
+        "question": "The plane located on the left edge of the image.",
+        "ground_truth": "{<0><45><24><69>}",
+        "type": "ref",
+        "original_index": 11302
+      },
+      {
+        "task": "referring",
+        "sample_id": "referring_11680",
+        "image_id": "P1432_0032.png",
+        "question": "The ground-track field is located on the top-left side of the image.",
+        "ground_truth": "{<0><0><28><45>}",
+        "type": "ref",
+        "original_index": 11680
+      },
+      {
+        "task": "referring",
+        "sample_id": "referring_11959",
+        "image_id": "P1476_0010.png",
+        "question": "The vehicle located towards the top-left side of the image.",
+        "ground_truth": "{<0><19><23><42>}",
+        "type": "ref",
+        "original_index": 11959
+      },
+      {
+        "task": "referring",
+        "sample_id": "referring_11991",
+        "image_id": "P1506_0015.png",
+        "question": "The grayish small vehicle is located near the boundary of a cultivated field and a paved space.",
+        "ground_truth": "{<75><43><80><48>}",
+        "type": "ref",
+        "original_index": 11991
+      },
+      {
+        "task": "referring",
+        "sample_id": "referring_12374",
+        "image_id": "P1699_0001.png",
+        "question": "The roundabout can be seen in the middle-right section of the image.",
+        "ground_truth": "{<94><58><100><65>}",
+        "type": "ref",
+        "original_index": 12374
+      },
+      {
+        "task": "referring",
+        "sample_id": "referring_12461",
+        "image_id": "P1742_0023.png",
+        "question": "The baseball diamond located towards the bottom-left of the image stands out due to its distinctive diamond shape.",
+        "ground_truth": "{<12><78><24><90>}",
+        "type": "ref",
+        "original_index": 12461
+      },
+      {
+        "task": "referring",
+        "sample_id": "referring_12547",
+        "image_id": "P1786_0013.png",
+        "question": "The tennis court located at the bottom-most position within the image.",
+        "ground_truth": "{<66><81><88><96>}",
+        "type": "ref",
+        "original_index": 12547
+      },
+      {
+        "task": "referring",
+        "sample_id": "referring_13369",
+        "image_id": "P2255_0003.png",
+        "question": "The baseball diamond located at the center of the image is surrounded by intersecting pathways.",
+        "ground_truth": "{<45><41><59><55>}",
+        "type": "ref",
+        "original_index": 13369
+      },
+      {
+        "task": "referring",
+        "sample_id": "referring_14293",
+        "image_id": "P2701_0026.png",
+        "question": "The storage tank located at the bottom-right.",
+        "ground_truth": "{<83><91><95><100>}",
+        "type": "ref",
+        "original_index": 14293
+      },
+      {
+        "task": "referring",
+        "sample_id": "referring_14739",
+        "image_id": "P2789_0049.png",
+        "question": "The small ship is located at the centre of the image.",
+        "ground_truth": "{<36><28><69><51>}",
+        "type": "ref",
+        "original_index": 14739
+      },
+      {
+        "task": "referring",
+        "sample_id": "referring_15219",
+        "image_id": "P4417_0003.png",
+        "question": "The small bridge near the top-left area of the image crosses the river.",
+        "ground_truth": "{<16><13><22><18>}",
+        "type": "ref",
+        "original_index": 15219
+      },
+      {
+        "task": "referring",
+        "sample_id": "referring_15513",
+        "image_id": "P5789_2138.png",
+        "question": "The left harbor is in the bottom-right section.",
+        "ground_truth": "{<78><80><81><85>}",
+        "type": "ref",
+        "original_index": 15513
+      },
+      {
+        "task": "referring",
+        "sample_id": "referring_15514",
+        "image_id": "P5789_2149.png",
+        "question": "The baseball diamond can be identified by its clear diamond shape in the top-right section of the image.",
+        "ground_truth": "{<77><0><89><6>}",
+        "type": "ref",
+        "original_index": 15514
+      },
+      {
+        "task": "referring",
+        "sample_id": "referring_15800",
+        "image_id": "P7431_0054.png",
+        "question": "The ship with a white and green color scheme. It covers the central part of the image",
+        "ground_truth": "{<43><21><83><95>}",
+        "type": "ref",
+        "original_index": 15800
+      },
+      {
+        "task": "referring",
+        "sample_id": "referring_16023",
+        "image_id": "P8656_0067.png",
+        "question": "The small vehicle in the middle-left of the image is the furthest to the left among the visible vehicles.",
+        "ground_truth": "{<0><40><10><50>}",
+        "type": "ref",
+        "original_index": 16023
+      }
+    ]
+  }
+}

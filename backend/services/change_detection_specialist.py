@@ -224,6 +224,7 @@ class ChangeDetectionSpecialist(Specialist):
                 "Area in m² / ha is NOT computed. No calibrated GSD is available "
                 "for the uploaded images."
             ),
+            "provenance_status": "AUTHENTIC_DATA_TRAINED",
         }
 
         return SpecialistOutput(
@@ -249,6 +250,7 @@ class ChangeDetectionSpecialist(Specialist):
                 "embed_dim": result.embed_dim,
                 "img_size": result.img_size,
                 "dataset_pretrained_on": "LEVIR-CD",
+                "provenance_status": "AUTHENTIC_DATA_TRAINED",
                 "calibrated_confidence": False,
                 "confidence_note": (
                     "ChangeFormerV6 is evaluated via argmax prediction. "

@@ -276,9 +276,47 @@ button:disabled { cursor: not-allowed; opacity: 0.5; }
 .confidence-badge { font-family: var(--font-mono); font-size: 0.7rem; background: rgba(74, 222, 128, 0.1); color: var(--accent-success); padding: 4px 8px; border-radius: 4px; }
 .confidence-badge.uncalibrated { background: rgba(251, 191, 36, 0.12); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.3); }
 .result-answer { font-size: 0.95rem; line-height: 1.6; }
+.result-answer p { margin: 0; white-space: pre-line; }
+
+.specialist-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  width: fit-content;
+}
+.specialist-status-badge.badge-conflict {
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  color: #f59e0b;
+}
+.specialist-status-badge.badge-concordant {
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  color: #10b981;
+}
+
 .result-evidence { background: var(--bg-elevated); padding: 12px; border-radius: var(--radius-sm); display: flex; flex-direction: column; gap: 8px; }
 .evidence-list { list-style: none; display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
 .evidence-list li { display: flex; align-items: flex-start; gap: 8px; font-size: 0.85rem; color: var(--text-secondary); }
+.evidence-item-conflict {
+  background: rgba(245, 158, 11, 0.08);
+  border-left: 2px solid #f59e0b;
+  padding: 4px 8px;
+  border-radius: 2px;
+}
+.evidence-item-concordant {
+  background: rgba(16, 185, 129, 0.08);
+  border-left: 2px solid #10b981;
+  padding: 4px 8px;
+  border-radius: 2px;
+}
 /* Technical Strip */
 .technical-strip { display: flex; background: rgba(15, 21, 34, 0.8); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 8px 16px; overflow-x: auto; gap: 24px; backdrop-filter: blur(8px); }
 .tech-stat { display: flex; flex-direction: column; gap: 2px; white-space: nowrap; }

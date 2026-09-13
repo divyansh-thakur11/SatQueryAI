@@ -31,7 +31,15 @@ class QueryType(str, Enum):
 _PATTERNS: List[Tuple[QueryType, List[str]]] = [
     (
         QueryType.CHANGE_DETECTION,
-        ["change", "changes", "changed", "changing", "before", "after", "differ", "difference", "differences", "temporal", "compare", "comparison"],
+        [
+            "change", "changes", "changed", "changing",
+            "before and after", "before after", "before", "after",
+            "differ", "difference", "differences", "different",
+            "temporal", "compare", "comparison", "comparing",
+            "construction", "constructed",
+            "development", "developed",
+            "destruction", "destroyed", "demolition", "demolished",
+        ],
     ),
     (
         QueryType.COUNT,
@@ -41,23 +49,39 @@ _PATTERNS: List[Tuple[QueryType, List[str]]] = [
         QueryType.CLASSIFICATION,
         [
             "classify this scene", "dominant scene type", "dominant land cover",
+            "classify land cover", "classify land",
             "land cover", "land-cover", "land use", "land-use",
+            "what type of land", "type of land", "land type", "what kind of land", "kind of land",
             "what type of area", "type of area", "urban or rural",
             "classify", "classification", "category", "what kind",
-            "vegetation", "forest", "agriculture", "crop", "urban",
-            "residential", "industrial", "highway", "pasture", "river",
-            "water body", "sea/lake",
+            "agricultural", "agriculture", "farming", "farmland", "cropland", "croplands", "crop", "crops",
+            "forest", "forestry", "woodland", "woodlands", "woods",
+            "residential", "urban", "built-up", "built up", "industrial",
+            "vegetation", "pasture", "pastures", "river", "rivers",
+            "water body", "water bodies", "waterbody", "sea/lake",
+            "highway",
+        ],
+    ),
+    (
+        QueryType.DESCRIPTION,
+        [
+            "describe", "description", "summary", "summarise", "summarize",
+            "overview", "caption", "captioning", "captions", "caption this",
+            "what is shown", "what does this show", "what is this",
+            "scene description", "describe the scene", "describe this scene", "describe scene",
+            "scene overview", "scene summary", "scene caption",
         ],
     ),
     (
         QueryType.OBJECT_QUESTION,
-        ["what objects", "what structures", "what buildings", "what vehicles",
-         "object", "detect", "identify", "locate", "find", "spot", "visible"],
-    ),
-    (
-        QueryType.DESCRIPTION,
-        ["describe", "description", "summary", "summarise", "summarize",
-         "overview", "what is this", "what does this show"],
+        [
+            "what objects", "what structures", "what buildings", "what vehicles",
+            "what can you see", "what do you see", "what can be seen",
+            "object", "objects", "detect", "identify", "locate", "find", "spot", "visible", "presence",
+            "is there", "are there", "does it have", "does this have", "does this contain",
+            "is this", "are these",
+            "what", "where", "how", "does",
+        ],
     ),
 ]
 
@@ -172,7 +196,13 @@ class TaskPlanner:
             # Check if query is change-oriented
             is_change_query = (
                 legacy_type == QueryType.CHANGE_DETECTION or
-                any(re.search(r"\b" + re.escape(w) + r"\b", normalised) for w in ["change", "before", "after", "difference", "differ", "altered", "new", "disappeared", "increased", "decreased", "built", "increase", "decrease", "expanded", "grow", "shrink"])
+                any(re.search(r"\b" + re.escape(w) + r"\b", normalised) for w in [
+                    "change", "changes", "changed", "before", "after", "difference", "differences",
+                    "differ", "altered", "new", "disappeared", "increased", "decreased", "built",
+                    "increase", "decrease", "expanded", "grow", "shrink",
+                    "construction", "development", "destruction", "demolished", "demolition",
+                    "temporal", "compare", "comparison", "appear", "appeared", "disappear", "disappeared"
+                ])
             )
             if is_change_query:
                 if any(kw in normalised for kw in _CHANGE_MAP_KEYWORDS):
@@ -182,7 +212,7 @@ class TaskPlanner:
                     )
                 return (
                     TaskType.CHANGE_VQA,
-                    "Bi-temporal pair with conversational change question answering query.",
+                    "Bi-temporal pair asking for combined spatial change detection and Change VQA.",
                 )
             
             # If bi-temporal but query is purely descriptive (not asking for change)

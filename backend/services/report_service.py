@@ -177,12 +177,15 @@ class ReportService:
             metadata.get("masks")
             or "changed_pct" in spatial_evidence
             or any("change" in str(s.get("tool", "")).lower() for s in execution_trace.get("steps", []))
+            or "specialist_agreement" in metadata
         ):
             change_evidence = {
                 "changed_percentage": spatial_evidence.get("changed_pct"),
                 "masks_count": len(metadata.get("masks", [])),
                 "execution_status": "completed",
             }
+            if "specialist_agreement" in metadata:
+                change_evidence["specialist_agreement"] = metadata["specialist_agreement"]
 
         # Build clean audit document
         audit_doc = {
@@ -505,7 +508,15 @@ class ReportService:
 
         chg = audit_data["specialist_evidence"].get("change_analysis")
         if chg and chg.get("changed_percentage") is not None:
-            elements.append(Paragraph(f"<b>Bitemporal Change Analysis:</b> Detected {chg['changed_percentage']:.2f}% area changes.", body_style))
+            pct_text = f"<b>Bitemporal Change Analysis:</b> Detected {chg['changed_percentage']:.2f}% area changes."
+            if chg.get("specialist_agreement"):
+                agr = chg["specialist_agreement"]
+                lbl = agr.get("status_label", "")
+                if agr.get("conflict_detected"):
+                    pct_text += f" <font color='#D97706'><b>[⚠️ {lbl}]</b></font>"
+                else:
+                    pct_text += f" <font color='#059669'><b>[✓ {lbl}]</b></font>"
+            elements.append(Paragraph(pct_text, body_style))
             elements.append(Spacer(1, 4))
 
         # ── 4. Auditable Execution Trace ──────────────────────────────────────

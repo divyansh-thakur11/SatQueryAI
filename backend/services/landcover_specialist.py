@@ -32,8 +32,41 @@ from services.specialist_base import Specialist
 
 logger = logging.getLogger(__name__)
 
-# Default checkpoint path
-DEFAULT_CHECKPOINT_PATH = Path("models/checkpoints/satquery_rs_resnet18_eurosat.pt")
+# Repository root and robust checkpoint resolution
+try:
+    from config import PROJECT_ROOT
+except ImportError:
+    PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
+
+DEFAULT_CHECKPOINT_REL_PATH = Path("models/checkpoints/satquery_rs_resnet18_eurosat.pt")
+DEFAULT_CHECKPOINT_PATH = (PROJECT_ROOT / DEFAULT_CHECKPOINT_REL_PATH).resolve()
+
+
+def resolve_checkpoint_path(path: Optional[Union[str, Path]] = None) -> Path:
+    """
+    Resolve checkpoint path relative to repository root regardless of execution CWD.
+    Handles None (uses default), absolute Path, or relative Path/str.
+    """
+    if path is None:
+        return DEFAULT_CHECKPOINT_PATH
+
+    raw = Path(path)
+    if raw.is_absolute():
+        return raw.resolve()
+
+    # Check relative to PROJECT_ROOT first
+    root_resolved = (PROJECT_ROOT / raw).resolve()
+    if root_resolved.exists():
+        return root_resolved
+
+    # Check relative to current working directory
+    cwd_resolved = raw.resolve()
+    if cwd_resolved.exists():
+        return cwd_resolved
+
+    # Fall back to PROJECT_ROOT path for clear diagnostics on failure
+    return root_resolved
+
 
 # EuroSAT 10 classes
 EUROSAT_CLASSES = [
@@ -58,12 +91,12 @@ class LandCoverSpecialist(Specialist):
 
     def __init__(
         self,
-        checkpoint_path: Path = DEFAULT_CHECKPOINT_PATH,
+        checkpoint_path: Optional[Union[str, Path]] = None,
         device: Optional[torch.device] = None,
     ) -> None:
         self._name = "landcover_specialist"
         self._version = "1.0-eurosat"
-        self._checkpoint_path = Path(checkpoint_path)
+        self._checkpoint_path = resolve_checkpoint_path(checkpoint_path)
         self._device = device or torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
         # Lazy model loading: loaded once on first access or explicitly via load_model()

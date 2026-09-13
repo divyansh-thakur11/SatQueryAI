@@ -16,7 +16,7 @@ import os
 import time
 from typing import Any, Dict, List, Optional, Set
 
-from models.assets import InputBundle, Modality
+from models.assets import InputBundle, InputType, Modality
 from models.execution import ExecutionStep, ExecutionTrace, SpecialistOutput
 from models.tasks import TaskType
 from services.input_validator import InputValidator, ValidationResult
@@ -237,7 +237,7 @@ class AgentController:
         selection_reason: str = ""
 
         # Multi-specialist combined change pipeline:
-        if "combined" in plan_rationale.lower():
+        if "combined" in plan_rationale.lower() or (bundle.input_type == InputType.BI_TEMPORAL and task == TaskType.CHANGE_VQA):
             candidates_considered = ["changeformer_v6", "changevqa"]
             required_modalities = ["optical"]
             cd_spec = self.registry.get("changeformer_v6") or self.registry.get("changedetectionspecialist")
@@ -247,6 +247,16 @@ class AgentController:
                 selection_reason = (
                     "Selected multi-specialist pipeline (ChangeDetectionSpecialist + ChangeVQASpecialist) "
                     "for combined spatial change mapping and semantic Change VQA."
+                )
+            elif cd_spec:
+                selected_specialists = [cd_spec]
+                selection_reason = (
+                    "Selected ChangeDetectionSpecialist for spatial change mapping on bi-temporal pair."
+                )
+            elif vqa_spec:
+                selected_specialists = [vqa_spec]
+                selection_reason = (
+                    "Selected ChangeVQASpecialist for conversational change analysis on bi-temporal pair."
                 )
 
         # Multi-specialist Land Cover Classification Pipeline:

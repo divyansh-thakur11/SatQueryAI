@@ -16,3 +16,4 @@ data/interim/
 *.zip
 *.tar
 *.tar.gz
+scratch/

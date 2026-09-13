@@ -173,19 +173,30 @@ class GeminiProvider(VisionModelProvider):
             max_output_tokens=1024,
         )
 
-        try:
-            client = self._get_client()
-            response = await client.aio.models.generate_content(
-                model=self._model_name,
-                contents=[image_part, query],
-                config=config,
-            )
-            answer = response.text.strip()
-        except Exception as exc:
-            logger.exception("Gemini API call failed for query_type=%s", query_type)
-            raise RuntimeError(
-                f"Gemini API error ({type(exc).__name__}): {exc}"
-            ) from exc
+        max_retries = 4
+        answer = ""
+        for attempt in range(max_retries):
+            try:
+                client = self._get_client()
+                response = await client.aio.models.generate_content(
+                    model=self._model_name,
+                    contents=[image_part, query],
+                    config=config,
+                )
+                answer = response.text.strip()
+                break
+            except Exception as exc:
+                err_str = str(exc)
+                if ("429" in err_str or "RESOURCE_EXHAUSTED" in err_str or "Quota" in err_str) and attempt < max_retries - 1:
+                    import asyncio
+                    wait_sec = 3.0 * (attempt + 1)
+                    logger.warning("Gemini 429 Rate Limit hit. Retrying in %.1fs (attempt %d/%d)...", wait_sec, attempt + 1, max_retries)
+                    await asyncio.sleep(wait_sec)
+                else:
+                    logger.exception("Gemini API call failed for query_type=%s", query_type)
+                    raise RuntimeError(
+                        f"Gemini API error ({type(exc).__name__}): {exc}"
+                    ) from exc
 
         return {
             "answer": answer,
@@ -222,19 +233,30 @@ class GeminiProvider(VisionModelProvider):
             max_output_tokens=1024,
         )
 
-        try:
-            client = self._get_client()
-            response = await client.aio.models.generate_content(
-                model=self._model_name,
-                contents=[*image_parts, query],
-                config=config,
-            )
-            answer = response.text.strip()
-        except Exception as exc:
-            logger.exception("Gemini API call failed for multi-image query_type=%s", query_type)
-            raise RuntimeError(
-                f"Gemini API error ({type(exc).__name__}): {exc}"
-            ) from exc
+        max_retries = 4
+        answer = ""
+        for attempt in range(max_retries):
+            try:
+                client = self._get_client()
+                response = await client.aio.models.generate_content(
+                    model=self._model_name,
+                    contents=[*image_parts, query],
+                    config=config,
+                )
+                answer = response.text.strip()
+                break
+            except Exception as exc:
+                err_str = str(exc)
+                if ("429" in err_str or "RESOURCE_EXHAUSTED" in err_str or "Quota" in err_str) and attempt < max_retries - 1:
+                    import asyncio
+                    wait_sec = 3.0 * (attempt + 1)
+                    logger.warning("Gemini 429 Rate Limit hit. Retrying in %.1fs (attempt %d/%d)...", wait_sec, attempt + 1, max_retries)
+                    await asyncio.sleep(wait_sec)
+                else:
+                    logger.exception("Gemini API call failed for multi-image query_type=%s", query_type)
+                    raise RuntimeError(
+                        f"Gemini API error ({type(exc).__name__}): {exc}"
+                    ) from exc
 
         return {
             "answer": answer,

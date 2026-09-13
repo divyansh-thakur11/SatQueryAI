@@ -58,6 +58,7 @@ class VRSBenchInferenceAdapter:
         self.name = "SatQueryAgent_VRSBenchAdapter"
         self.checkpoint = None
         self.grounding_coord_format = "normalized_100"
+        self._loop: Optional[asyncio.AbstractEventLoop] = None
 
         if agent_controller is not None:
             self.agent_controller = agent_controller
@@ -83,6 +84,49 @@ class VRSBenchInferenceAdapter:
                 logger.warning("Could not register LandCoverSpecialist: %s", e)
 
             self.agent_controller = AgentController(registry=registry)
+
+    def _get_or_create_loop(self) -> asyncio.AbstractEventLoop:
+        """
+        Get or create a single persistent event loop for this adapter instance.
+        Ensures that all async calls and client objects belong to the same event-loop lifecycle,
+        preventing 'RuntimeError: Event loop is closed' or 'There is no current event loop' in Python 3.14+.
+        """
+        try:
+            running = asyncio.get_running_loop()
+            if running and running.is_running():
+                return running
+        except RuntimeError:
+            pass
+
+        if self._loop is not None and not self._loop.is_closed():
+            return self._loop
+
+        loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
+        self._loop = loop
+        return self._loop
+
+    def _run_async(self, coro):
+        """Safely execute an async coroutine synchronously on the adapter's event loop."""
+        loop = self._get_or_create_loop()
+        try:
+            running = asyncio.get_running_loop()
+            if running is loop and running.is_running():
+                import nest_asyncio
+                nest_asyncio.apply(loop)
+                return loop.run_until_complete(coro)
+        except RuntimeError:
+            pass
+
+        return loop.run_until_complete(coro)
+
+    def close(self) -> None:
+        """Clean up persistent event loop if owned by adapter."""
+        if self._loop is not None and not self._loop.is_closed() and not self._loop.is_running():
+            try:
+                self._loop.close()
+            except Exception:
+                pass
 
     def _resolve_image_path(self, image_id: str) -> Optional[Path]:
         """Locate image raster in the authentic VRSBench images directory."""
@@ -165,18 +209,8 @@ class VRSBenchInferenceAdapter:
             }
             hint = _TASK_HINT_MAP.get(task.lower().strip()) if task else None
 
-            # Route through asyncio event loop
-            try:
-                loop = asyncio.get_event_loop()
-                if loop.is_running():
-                    # For nested/interactive environments
-                    import nest_asyncio
-                    nest_asyncio.apply()
-                    response = loop.run_until_complete(self._execute_pipeline(bundle, question, task_hint=hint))
-                else:
-                    response = loop.run_until_complete(self._execute_pipeline(bundle, question, task_hint=hint))
-            except RuntimeError:
-                response = asyncio.run(self._execute_pipeline(bundle, question, task_hint=hint))
+            # Route through persistent asyncio event loop
+            response = self._run_async(self._execute_pipeline(bundle, question, task_hint=hint))
 
             latency_ms = (time.perf_counter() - start_time) * 1000.0
             answer = response.get("answer", "")

@@ -336,6 +336,28 @@ export default function AIQueryPanel({ uploadInfo, onResult }) {
               </div>
             ) : (
               <>
+                {localResult.metadata?.specialist_agreement && (
+                  <div
+                    className={`specialist-status-badge ${
+                      localResult.metadata.specialist_agreement.conflict_detected
+                        ? "badge-conflict"
+                        : "badge-concordant"
+                    }`}
+                  >
+                    {localResult.metadata.specialist_agreement.conflict_detected ? (
+                      <AlertTriangle size={15} />
+                    ) : (
+                      <CheckCircle2 size={15} />
+                    )}
+                    <span>
+                      {localResult.metadata.specialist_agreement.status_label ||
+                        (localResult.metadata.specialist_agreement.conflict_detected
+                          ? "CHANGE DETECTED — SPECIALIST CONFLICT"
+                          : "CHANGE DETECTED — SPECIALISTS AGREE")}
+                    </span>
+                  </div>
+                )}
+
                 <div className="result-answer">
                   <p>{localResult.answer}</p>
                 </div>
@@ -343,6 +365,21 @@ export default function AIQueryPanel({ uploadInfo, onResult }) {
                 <div className="result-evidence">
                   <span className="tech-label">AI EXPLANATION</span>
                   <ul className="evidence-list">
+                    {localResult.metadata?.specialist_agreement && (
+                      <li className={localResult.metadata.specialist_agreement.conflict_detected ? "evidence-item-conflict" : "evidence-item-concordant"}>
+                        {localResult.metadata.specialist_agreement.conflict_detected ? (
+                          <AlertTriangle size={14} className="text-warning" />
+                        ) : (
+                          <CheckCircle2 size={14} className="text-success" />
+                        )}
+                        <span>
+                          <strong>Specialist Agreement: </strong>
+                          {localResult.metadata.specialist_agreement.conflict_detected
+                            ? "Conflict detected — resolved via authentic spatial priority (LEVIR-CD ChangeFormer)"
+                            : "Concordant specialist evaluation"}
+                        </span>
+                      </li>
+                    )}
                     <li><Sparkles size={14}/> Visual features extracted via {localResult.metadata?.provider || 'model'}</li>
                     {localResult.metadata?.spatial_evidence?.changed_pct !== undefined && (
                       <li><Terminal size={14}/> {localResult.metadata.spatial_evidence.changed_pct.toFixed(2)}% changed area detected</li>

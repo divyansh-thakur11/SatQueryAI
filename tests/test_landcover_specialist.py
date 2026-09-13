@@ -391,3 +391,46 @@ async def test_16_end_to_end_landcover_integration_pipeline(mock_vision_service,
     assert "prediction_probability" in res["spatial_evidence"]
     assert res["execution_trace"]["execution_status"] == "completed"
     assert res["execution_trace"]["selected_specialists"] == ["landcover_specialist", "gemini_vlm"]
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 17. Checkpoint path resolution & model loading from different working directory
+# ─────────────────────────────────────────────────────────────────────────────
+def test_17_checkpoint_resolution_from_arbitrary_cwd(monkeypatch, tmp_path):
+    """
+    Verify EuroSAT checkpoint resolves and loads correctly even when
+    the application is launched from a different working directory (e.g. backend/ or tmp).
+    """
+    import os
+    from services.landcover_specialist import LandCoverSpecialist, resolve_checkpoint_path
+
+    # Simulate backend/ or arbitrary directory as CWD
+    backend_dir = root_dir / "backend"
+    monkeypatch.chdir(backend_dir)
+    assert Path.cwd() == backend_dir
+
+    # 1. Default instantiation without arguments
+    specialist = LandCoverSpecialist()
+    assert specialist._checkpoint_path.exists(), f"Resolved path does not exist: {specialist._checkpoint_path}"
+    assert specialist._checkpoint_path.name == "satquery_rs_resnet18_eurosat.pt"
+
+    # 2. Instantiation with relative path string
+    rel_specialist = LandCoverSpecialist(checkpoint_path="models/checkpoints/satquery_rs_resnet18_eurosat.pt")
+    assert rel_specialist._checkpoint_path.exists(), f"Relative path does not resolve: {rel_specialist._checkpoint_path}"
+    assert rel_specialist._checkpoint_path.name == "satquery_rs_resnet18_eurosat.pt"
+
+    # 3. Model loads successfully and inspects weights
+    specialist._ensure_model_loaded()
+    assert specialist._is_loaded is True
+    assert specialist._model is not None
+    assert specialist._ckpt_meta["model_name"] == "satquery_rs_resnet18_eurosat"
+    assert specialist._ckpt_meta["provenance_status"] == "AUTHENTIC_DATA_TRAINED"
+    assert len(specialist._classes) == 10
+
+    # Also test from tmp_path
+    monkeypatch.chdir(tmp_path)
+    assert Path.cwd() == tmp_path
+    tmp_specialist = LandCoverSpecialist()
+    assert tmp_specialist._checkpoint_path.exists()
+    assert tmp_specialist._checkpoint_path.name == "satquery_rs_resnet18_eurosat.pt"
+

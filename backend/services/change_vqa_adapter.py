@@ -1,8 +1,25 @@
-from typing import Dict, Any
+from pathlib import Path
+from typing import Dict, Any, Optional, Union
+
+try:
+    from config import PROJECT_ROOT
+except ImportError:
+    PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
+
+DEFAULT_CDVQA_PATH = (PROJECT_ROOT / "models/checkpoints/cdvqa_resnet18_best.pt").resolve()
+
 
 class ChangeVQAAdapter:
-    def __init__(self, checkpoint_path: str = "models/checkpoints/cdvqa_resnet18_best.pt"):
-        self.checkpoint_path = checkpoint_path
+    def __init__(self, checkpoint_path: Optional[Union[str, Path]] = None):
+        if checkpoint_path is None:
+            self.checkpoint_path = str(DEFAULT_CDVQA_PATH)
+        else:
+            raw = Path(checkpoint_path)
+            if not raw.is_absolute():
+                candidate = (PROJECT_ROOT / raw).resolve()
+                self.checkpoint_path = str(candidate if candidate.exists() else raw.resolve())
+            else:
+                self.checkpoint_path = str(raw.resolve())
         self._inference = None
 
     def _get_inference(self):

@@ -56,6 +56,7 @@ class QueryResponse(BaseModel):
     detections: List[Any] = Field(default_factory=list, description="Object detections (null/empty when unavailable)")
     classifications: List[Any] = Field(default_factory=list, description="Classification predictions with probabilities")
     spatial_evidence: Optional[Dict[str, Any]] = Field(None, description="Structured spatial and specialist evidence")
+    visual_evidence: Optional[Dict[str, Any]] = Field(None, description="Structured visual evidence payload for UI rendering")
     metadata: Dict[str, Any] = Field(default_factory=dict, description="Extra metadata and execution trace")
     execution_trace: Optional[Dict[str, Any]] = Field(None, description="Auditable execution trace for ISRO compliance")
 

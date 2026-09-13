@@ -542,6 +542,8 @@ class AgentController:
             combined_metadata["masks"] = fused.masks
         if fused.spatial_evidence:
             combined_metadata["spatial_evidence"] = fused.spatial_evidence
+        if fused.visual_evidence:
+            combined_metadata["visual_evidence"] = fused.visual_evidence
         models_info = [s.model_info for s in specialist_outputs if s.model_info]
         if models_info:
             combined_metadata["models_info"] = models_info
@@ -555,6 +557,7 @@ class AgentController:
             "detections": fused.detections,
             "classifications": fused.classifications,
             "spatial_evidence": fused.spatial_evidence,
+            "visual_evidence": fused.visual_evidence,
             "metadata": combined_metadata,
             "execution_trace": trace.to_dict(),
         }

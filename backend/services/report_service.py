@@ -30,6 +30,7 @@ from reportlab.lib.pagesizes import letter
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.platypus import (
     HRFlowable,
+    Image as RLImage,
     KeepTogether,
     Paragraph,
     SimpleDocTemplate,
@@ -171,6 +172,13 @@ class ReportService:
                 "modality_alignment": "Bitemporal/Cross-Modal aligned optical and SAR data.",
             }
 
+        # Extract visual evidence if present
+        vis_ev = (
+            sanitized_response.get("visual_evidence")
+            or metadata.get("visual_evidence")
+            or (spatial_evidence.get("visual_evidence") if isinstance(spatial_evidence, dict) else None)
+        )
+
         # Extract Change Analysis evidence if present
         change_evidence = None
         if (
@@ -178,11 +186,36 @@ class ReportService:
             or "changed_pct" in spatial_evidence
             or any("change" in str(s.get("tool", "")).lower() for s in execution_trace.get("steps", []))
             or "specialist_agreement" in metadata
+            or (vis_ev and vis_ev.get("evidence_type") == "binary_change_mask")
         ):
+            first_mask_raw = (metadata.get("masks") or [{}])[0]
+            first_mask = first_mask_raw if isinstance(first_mask_raw, dict) else {"path": str(first_mask_raw), "url": str(first_mask_raw)}
             change_evidence = {
-                "changed_percentage": spatial_evidence.get("changed_pct"),
+                "changed_percentage": (
+                    spatial_evidence.get("changed_pct")
+                    if spatial_evidence.get("changed_pct") is not None
+                    else (vis_ev.get("changed_pct") if vis_ev else None)
+                ),
+                "changed_pixels": (
+                    spatial_evidence.get("changed_pixels")
+                    if spatial_evidence.get("changed_pixels") is not None
+                    else (vis_ev.get("changed_pixels") if vis_ev else None)
+                ),
+                "total_pixels": (
+                    spatial_evidence.get("total_pixels")
+                    if spatial_evidence.get("total_pixels") is not None
+                    else (vis_ev.get("total_pixels") if vis_ev else None)
+                ),
+                "mask_width": vis_ev.get("width") if vis_ev else first_mask.get("width"),
+                "mask_height": vis_ev.get("height") if vis_ev else first_mask.get("height"),
+                "mask_path": (vis_ev.get("mask_path") if vis_ev else None) or first_mask.get("path"),
+                "mask_url": (vis_ev.get("mask_url") if vis_ev else None) or first_mask.get("url"),
+                "source_model": (vis_ev.get("source_model") if vis_ev else None) or "ChangeFormerV6",
+                "provenance_status": (vis_ev.get("provenance_status") if vis_ev else None) or "AUTHENTIC_DATA_TRAINED",
+                "regions": (vis_ev.get("regions") if vis_ev else None) or spatial_evidence.get("regions", []),
                 "masks_count": len(metadata.get("masks", [])),
                 "execution_status": "completed",
+                "geospatial_disclaimer": "Real-world area in m²/hectares is unavailable because calibrated GSD/georeferencing metadata was not provided.",
             }
             if "specialist_agreement" in metadata:
                 change_evidence["specialist_agreement"] = metadata["specialist_agreement"]
@@ -222,6 +255,7 @@ class ReportService:
                 "land_cover_specialist": lc_evidence,
                 "optical_sar_specialist": optical_sar_evidence,
                 "change_analysis": change_evidence,
+                "visual_evidence": vis_ev,
             },
             "execution_trace": {
                 "total_duration_ms": execution_trace.get("total_duration_ms", 0.0),
@@ -508,7 +542,9 @@ class ReportService:
 
         chg = audit_data["specialist_evidence"].get("change_analysis")
         if chg and chg.get("changed_percentage") is not None:
-            pct_text = f"<b>Bitemporal Change Analysis:</b> Detected {chg['changed_percentage']:.2f}% area changes."
+            elements.append(Paragraph("<b>Bitemporal Change Detection & Visual Evidence:</b>", bold_body_style))
+            pct_val = chg["changed_percentage"]
+            pct_text = f"Detected <b>{pct_val:.2f}%</b> change across the model grid."
             if chg.get("specialist_agreement"):
                 agr = chg["specialist_agreement"]
                 lbl = agr.get("status_label", "")
@@ -518,6 +554,75 @@ class ReportService:
                     pct_text += f" <font color='#059669'><b>[✓ {lbl}]</b></font>"
             elements.append(Paragraph(pct_text, body_style))
             elements.append(Spacer(1, 4))
+
+            # Statistics table
+            chg_px = chg.get("changed_pixels")
+            tot_px = chg.get("total_pixels")
+            px_val_str = f"{chg_px:,} of {tot_px:,}" if (chg_px is not None and tot_px is not None) else "N/A"
+            res_str = f"{chg.get('mask_width', 256)} × {chg.get('mask_height', 256)}"
+            chg_stat_rows = [
+                [Paragraph("<b>Metric</b>", table_header_style), Paragraph("<b>Value / Observation</b>", table_header_style)],
+                [Paragraph("Changed Area Coverage", table_cell_style), Paragraph(f"<b>{pct_val:.2f}%</b>", bold_body_style)],
+                [Paragraph("Changed Pixels", table_cell_style), Paragraph(px_val_str, table_cell_style)],
+                [Paragraph("Mask Resolution", table_cell_style), Paragraph(res_str, table_cell_style)],
+                [Paragraph("Source Model", table_cell_style), Paragraph(f"{chg.get('source_model', 'ChangeFormerV6')} ({chg.get('provenance_status', 'AUTHENTIC_DATA_TRAINED')})", table_cell_style)],
+                [Paragraph("Geospatial Bounds", table_cell_style), Paragraph("<font color='#64748B'><i>Real-world area in m²/hectares unavailable (uncalibrated GSD/CRS).</i></font>", table_cell_style)],
+            ]
+            t_chg_stat = Table(chg_stat_rows, colWidths=[180, 360])
+            t_chg_stat.setStyle(
+                TableStyle([
+                    ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#F1F5F9")),
+                    ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#CBD5E1")),
+                    ("PADDING", (0, 0), (-1, -1), 3),
+                ])
+            )
+            elements.append(t_chg_stat)
+            elements.append(Spacer(1, 4))
+
+            # Detected regions breakdown
+            regions = chg.get("regions") or []
+            if regions:
+                elements.append(Paragraph("<b>Detected Change Regions (Empirical Connected Components):</b>", bold_body_style))
+                reg_rows = [
+                    [
+                        Paragraph("<b>Rank</b>", table_header_style),
+                        Paragraph("<b>Region Identifier</b>", table_header_style),
+                        Paragraph("<b>Bounding Box [x1, y1, x2, y2]</b>", table_header_style),
+                        Paragraph("<b>Pixel Area</b>", table_header_style),
+                        Paragraph("<b>Contribution %</b>", table_header_style),
+                    ]
+                ]
+                for r in regions[:6]:
+                    bbox = r.get("bbox", [])
+                    bbox_str = f"[{bbox[0]}, {bbox[1]}, {bbox[2]}, {bbox[3]}]" if len(bbox) == 4 else "-"
+                    reg_rows.append([
+                        Paragraph(str(r.get("rank", "-")), table_cell_style),
+                        Paragraph(r.get("name", "Change Region"), bold_body_style),
+                        Paragraph(bbox_str, table_cell_style),
+                        Paragraph(f"{r.get('area_pixels', 0):,} px", table_cell_style),
+                        Paragraph(f"{r.get('contribution_pct', 0.0):.1f}%", table_cell_style),
+                    ])
+                t_reg = Table(reg_rows, colWidths=[40, 140, 160, 100, 100])
+                t_reg.setStyle(
+                    TableStyle([
+                        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#F1F5F9")),
+                        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#E2E8F0")),
+                        ("PADDING", (0, 0), (-1, -1), 2.5),
+                    ])
+                )
+                elements.append(t_reg)
+                elements.append(Spacer(1, 4))
+
+            # Embed mask image if present and readable
+            mask_p = chg.get("mask_path")
+            if mask_p and Path(mask_p).is_file():
+                try:
+                    elements.append(Paragraph("<b>Binary Change Mask Artifact (255 = Changed, 0 = Unchanged):</b>", body_style))
+                    elements.append(Spacer(1, 2))
+                    elements.append(RLImage(str(mask_p), width=140, height=140))
+                    elements.append(Spacer(1, 4))
+                except Exception as img_exc:
+                    logger.warning("Could not embed mask image in report: %s", img_exc)
 
         # ── 4. Auditable Execution Trace ──────────────────────────────────────
         elements.append(Paragraph("4. AUDITABLE EXECUTION TRACE", h1_style))

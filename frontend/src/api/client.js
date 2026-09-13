@@ -85,6 +85,18 @@ export function imageUrl(imageId) {
 }
 
 /**
+ * Construct the URL to display a generated output artifact (such as a change mask).
+ * @param {string} filenameOrUrl
+ * @returns {string}
+ */
+export function outputUrl(filenameOrUrl) {
+  if (!filenameOrUrl) return "";
+  if (filenameOrUrl.startsWith("http")) return filenameOrUrl;
+  if (filenameOrUrl.startsWith("/api/")) return `${BASE_URL}${filenameOrUrl}`;
+  return `${BASE_URL}/api/outputs/${filenameOrUrl}`;
+}
+
+/**
  * Check backend health.
  * @returns {Promise<{status: string, provider: string}>}
  */

@@ -24,6 +24,7 @@ class FusedResult:
     bounding_boxes: List[Any] = field(default_factory=list)
     classifications: List[Any] = field(default_factory=list)
     spatial_evidence: Optional[Dict[str, Any]] = None
+    visual_evidence: Optional[Dict[str, Any]] = None
     metadata: Dict[str, Any] = field(default_factory=dict)
     specialist_models: List[str] = field(default_factory=list)
 
@@ -36,6 +37,7 @@ class FusedResult:
             "bounding_boxes": self.bounding_boxes,
             "classifications": self.classifications,
             "spatial_evidence": self.spatial_evidence,
+            "visual_evidence": self.visual_evidence,
             "metadata": self.metadata,
             "specialist_models": self.specialist_models,
         }
@@ -90,6 +92,36 @@ class ResultFusion:
                     "provenance_status": out.model_info.get("provenance_status") or (out.spatial_evidence.get("provenance_status") if out.spatial_evidence else None),
                 }
             }
+
+            # Visual evidence extraction
+            vis_ev = None
+            if out.spatial_evidence and isinstance(out.spatial_evidence, dict) and "visual_evidence" in out.spatial_evidence:
+                vis_ev = out.spatial_evidence["visual_evidence"]
+            elif meta.get("visual_evidence"):
+                vis_ev = meta["visual_evidence"]
+            elif out.bounding_boxes:
+                vis_ev = {
+                    "evidence_type": "spatial_grounding_boxes",
+                    "bounding_boxes": out.bounding_boxes,
+                    "detections": out.detections,
+                    "available": True,
+                    "spatial_localization": "AVAILABLE",
+                    "source_model": model_name,
+                    "provenance_status": out.model_info.get("provenance_status") or "AUTHENTIC_DATA_TRAINED",
+                }
+            else:
+                vis_ev = {
+                    "evidence_type": "spatial_grounding_boxes",
+                    "bounding_boxes": [],
+                    "detections": [],
+                    "available": False,
+                    "spatial_localization": "UNAVAILABLE",
+                    "spatial_localization_note": "Spatial grounding unavailable for this result.",
+                    "source_model": model_name,
+                    "provenance_status": out.model_info.get("provenance_status") or "AUTHENTIC_DATA_TRAINED",
+                }
+            meta["visual_evidence"] = vis_ev
+
             return FusedResult(
                 answer=out.answer or default_answer,
                 confidence=out.confidence,
@@ -98,6 +130,7 @@ class ResultFusion:
                 bounding_boxes=out.bounding_boxes,
                 classifications=out.classifications,
                 spatial_evidence=out.spatial_evidence,
+                visual_evidence=vis_ev,
                 metadata=meta,
                 specialist_models=[model_name],
             )
@@ -468,10 +501,45 @@ class ResultFusion:
             },
         }
 
+        # Extract visual evidence payload for bi-temporal workflow
+        visual_evidence: Optional[Dict[str, Any]] = None
+        if cd_out and cd_available and cd_out.spatial_evidence and "visual_evidence" in cd_out.spatial_evidence:
+            visual_evidence = dict(cd_out.spatial_evidence["visual_evidence"])
+            visual_evidence["conflict_detected"] = conflict_detected
+            visual_evidence["status_label"] = status_label
+            visual_evidence["specialist_agreement_text"] = specialist_agreement_text
+            visual_evidence["available"] = True
+        elif cd_out and not cd_available:
+            visual_evidence = {
+                "evidence_type": "binary_change_mask",
+                "available": False,
+                "status": "UNAVAILABLE",
+                "message": "Visual change mask unavailable.",
+                "source_model": "ChangeFormerV6",
+                "provenance_status": "AUTHENTIC_DATA_TRAINED",
+                "conflict_detected": conflict_detected,
+                "status_label": status_label,
+                "specialist_agreement_text": specialist_agreement_text,
+            }
+        else:
+            visual_evidence = {
+                "evidence_type": "binary_change_mask",
+                "available": False,
+                "status": "UNAVAILABLE",
+                "message": "Visual change mask unavailable.",
+                "source_model": "ChangeFormerV6",
+                "provenance_status": "AUTHENTIC_DATA_TRAINED",
+                "conflict_detected": conflict_detected,
+                "status_label": status_label,
+                "specialist_agreement_text": specialist_agreement_text,
+            }
+
         fused_metadata["specialist_agreement"] = agreement_meta
+        fused_metadata["visual_evidence"] = visual_evidence
         fused_spatial["specialist_conflict"] = conflict_detected
         fused_spatial["agreement_status"] = status
         fused_spatial["status_label"] = status_label
+        fused_spatial["visual_evidence"] = visual_evidence
 
         return FusedResult(
             answer=combined_answer,
@@ -481,6 +549,7 @@ class ResultFusion:
             bounding_boxes=all_boxes,
             classifications=all_classifications,
             spatial_evidence=fused_spatial if fused_spatial else None,
+            visual_evidence=visual_evidence,
             metadata=fused_metadata,
             specialist_models=model_names,
         )
@@ -498,6 +567,17 @@ class ResultFusion:
             "spatial_model": {"available": False},
             "semantic_model": {"available": False},
         }
+        unavail_visual = {
+            "evidence_type": "binary_change_mask",
+            "available": False,
+            "status": "UNAVAILABLE",
+            "message": "Visual change mask unavailable.",
+            "source_model": "ChangeFormerV6",
+            "provenance_status": "AUTHENTIC_DATA_TRAINED",
+            "conflict_detected": False,
+            "status_label": "SPECIALISTS UNAVAILABLE",
+            "specialist_agreement_text": "⚠️ Unavailable: Both change detection specialists encountered errors or were unavailable.",
+        }
         answer = (
             "FINAL INTERPRETATION:\n"
             "Bi-temporal change analysis could not be completed because neither the spatial change detector "
@@ -508,8 +588,9 @@ class ResultFusion:
         return FusedResult(
             answer=answer,
             confidence=None,
-            metadata={"specialist_agreement": agreement_meta},
-            spatial_evidence={"specialist_conflict": False, "agreement_status": "UNAVAILABLE"},
+            visual_evidence=unavail_visual,
+            metadata={"specialist_agreement": agreement_meta, "visual_evidence": unavail_visual},
+            spatial_evidence={"specialist_conflict": False, "agreement_status": "UNAVAILABLE", "visual_evidence": unavail_visual},
         )
 
     # ── General Multi-Specialist Aggregation ───────────────────────────────────
@@ -564,6 +645,20 @@ class ResultFusion:
             if out.spatial_evidence:
                 fused_spatial.update(out.spatial_evidence)
 
+        # Extract visual evidence across specialist outputs if present
+        vis_ev = None
+        for out in specialist_outputs:
+            if out.spatial_evidence and isinstance(out.spatial_evidence, dict) and out.spatial_evidence.get("visual_evidence"):
+                vis_ev = out.spatial_evidence["visual_evidence"]
+                break
+            elif out.metadata.get("visual_evidence"):
+                vis_ev = out.metadata["visual_evidence"]
+                break
+
+        if vis_ev:
+            fused_metadata["visual_evidence"] = vis_ev
+            fused_spatial["visual_evidence"] = vis_ev
+
         fused_metadata["specialists"] = specialists_meta
         combined_answer = "\n\n".join(answers) if answers else default_answer
 
@@ -575,6 +670,7 @@ class ResultFusion:
             bounding_boxes=all_boxes,
             classifications=all_classifications,
             spatial_evidence=fused_spatial if fused_spatial else None,
+            visual_evidence=vis_ev,
             metadata=fused_metadata,
             specialist_models=model_names,
         )

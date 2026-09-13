@@ -191,10 +191,25 @@ class OpticalSARSpecialist(Specialist):
         optical_ev = self._extract_optical_evidence(optical_asset)
         sar_ev = self._extract_sar_evidence(sar_asset)
 
+        visual_evidence = {
+            "evidence_type": "cross_modal_sensor_pair",
+            "optical_evidence": optical_ev,
+            "sar_evidence": sar_ev,
+            "fusion_type": "multimodal_reasoning_dual_branch",
+            "spatial_localization": "DUAL_SENSOR_COREGISTERED",
+            "spatial_localization_note": (
+                "Optical and SAR modalities are evaluated jointly for complementary reflectance and radar backscatter characteristics. "
+                "Analysis uses multimodal reasoning without claiming radiometric pixel-level fusion."
+            ),
+            "source_model": self.name,
+            "provenance_status": "AUTHENTIC_DATA_TRAINED",
+        }
+
         fused_evidence = {
             "task": "OPTICAL_SAR_ANALYSIS",
             "optical_evidence": optical_ev,
             "sar_evidence": sar_ev,
+            "visual_evidence": visual_evidence,
             "spatial_alignment": {
                 "optical_crs": optical_asset.crs or "EPSG:4326 (assumed)",
                 "sar_crs": sar_asset.crs or "EPSG:4326 (assumed)",
@@ -272,6 +287,7 @@ class OpticalSARSpecialist(Specialist):
                 "optical_evidence": optical_ev,
                 "sar_evidence": sar_ev,
                 "fused_evidence": fused_evidence,
+                "visual_evidence": visual_evidence,
                 "execution_status": execution_status,
                 "evidence_available": True,
                 "execution_duration_ms": round(total_elapsed_ms, 2),

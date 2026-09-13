@@ -114,13 +114,13 @@ export default function ImageSourcePanel({ onUploaded, currentUpload }) {
         <h3 className="tech-label">IMAGE SOURCE</h3>
       </div>
       <div className="tabs">
-        <button className={`tab ${mode === 'single' ? 'active' : ''}`} onClick={() => handleModeChange('single')}>
+        <button id="tab-mode-single" className={`tab ${mode === 'single' ? 'active' : ''}`} onClick={() => handleModeChange('single')}>
           SINGLE
         </button>
-        <button className={`tab ${mode === 'bi_temporal' ? 'active' : ''}`} onClick={() => handleModeChange('bi_temporal')}>
+        <button id="tab-mode-bitemporal" className={`tab ${mode === 'bi_temporal' ? 'active' : ''}`} onClick={() => handleModeChange('bi_temporal')}>
           BI-TEMPORAL
         </button>
-        <button className={`tab ${mode === 'cross_modal' ? 'active' : ''}`} onClick={() => handleModeChange('cross_modal')}>
+        <button id="tab-mode-crossmodal" className={`tab ${mode === 'cross_modal' ? 'active' : ''}`} onClick={() => handleModeChange('cross_modal')}>
           OPTICAL + SAR
         </button>
       </div>
@@ -178,11 +178,11 @@ export default function ImageSourcePanel({ onUploaded, currentUpload }) {
                   </button>
                 </div>
               ) : (
-                <button className="upload-btn-small" onClick={() => beforeInputRef.current?.click()}>
+                <button id="btn-upload-before" className="upload-btn-small" onClick={() => beforeInputRef.current?.click()}>
                   {uploadingState['before'] ? "UPLOADING..." : "SELECT BEFORE IMAGE"}
                 </button>
               )}
-              <input ref={beforeInputRef} type="file" className="sr-only" onChange={(e) => handleUpload(e.target.files?.[0], 'before')} />
+              <input id="input-file-before" ref={beforeInputRef} type="file" className="sr-only" onChange={(e) => handleUpload(e.target.files?.[0], 'before')} />
             </div>
             <div className="bitemporal-slot">
               <span className="tech-label">IMAGE B (AFTER / T2)</span>
@@ -194,11 +194,11 @@ export default function ImageSourcePanel({ onUploaded, currentUpload }) {
                   </button>
                 </div>
               ) : (
-                <button className="upload-btn-small" onClick={() => afterInputRef.current?.click()}>
+                <button id="btn-upload-after" className="upload-btn-small" onClick={() => afterInputRef.current?.click()}>
                   {uploadingState['after'] ? "UPLOADING..." : "SELECT AFTER IMAGE"}
                 </button>
               )}
-              <input ref={afterInputRef} type="file" className="sr-only" onChange={(e) => handleUpload(e.target.files?.[0], 'after')} />
+              <input id="input-file-after" ref={afterInputRef} type="file" className="sr-only" onChange={(e) => handleUpload(e.target.files?.[0], 'after')} />
             </div>
           </div>
         )}

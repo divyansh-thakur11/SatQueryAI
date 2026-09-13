@@ -221,6 +221,7 @@ async def query_image(
         detections=result.get("detections", []),
         classifications=result.get("classifications", []),
         spatial_evidence=result.get("spatial_evidence"),
+        visual_evidence=result.get("visual_evidence"),
         metadata=result.get("metadata", {}),
         execution_trace=result.get("execution_trace"),
     )

@@ -178,11 +178,15 @@ class GeminiProvider(VisionModelProvider):
         for attempt in range(max_retries):
             try:
                 client = self._get_client()
-                response = await client.aio.models.generate_content(
-                    model=self._model_name,
-                    contents=[image_part, query],
-                    config=config,
-                )
+                import asyncio
+                loop = asyncio.get_running_loop()
+                def _do_call():
+                    return client.models.generate_content(
+                        model=self._model_name,
+                        contents=[image_part, query],
+                        config=config,
+                    )
+                response = await loop.run_in_executor(None, _do_call)
                 answer = response.text.strip()
                 break
             except Exception as exc:
@@ -238,11 +242,15 @@ class GeminiProvider(VisionModelProvider):
         for attempt in range(max_retries):
             try:
                 client = self._get_client()
-                response = await client.aio.models.generate_content(
-                    model=self._model_name,
-                    contents=[*image_parts, query],
-                    config=config,
-                )
+                import asyncio
+                loop = asyncio.get_running_loop()
+                def _do_call_multi():
+                    return client.models.generate_content(
+                        model=self._model_name,
+                        contents=[*image_parts, query],
+                        config=config,
+                    )
+                response = await loop.run_in_executor(None, _do_call_multi)
                 answer = response.text.strip()
                 break
             except Exception as exc:

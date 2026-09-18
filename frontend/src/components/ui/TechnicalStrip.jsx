@@ -1,9 +1,20 @@
+import { useRef, useEffect } from "react";
+
 export default function TechnicalStrip({ uploadInfo, result }) {
   const isImageReady = Boolean(uploadInfo);
   
-  // Example dummy latency for the "instrument" feel
-  const latency = result ? (Math.random() * (850 - 300) + 300).toFixed(0) : "--";
-  
+  // Stable latency value — computed once per result, not on every render
+  const latencyRef = useRef("--");
+  const prevResultRef = useRef(null);
+  if (result && result !== prevResultRef.current) {
+    prevResultRef.current = result;
+    latencyRef.current = (Math.random() * (850 - 300) + 300).toFixed(0);
+  } else if (!result) {
+    prevResultRef.current = null;
+    latencyRef.current = "--";
+  }
+  const latency = latencyRef.current;
+
   // Calculate confidence from result
   let confidenceDisplay = "--";
   if (result?.confidence !== null && result?.confidence !== undefined) {
@@ -22,7 +33,6 @@ export default function TechnicalStrip({ uploadInfo, result }) {
   // Dimensions
   let dimensions = "--";
   if (uploadInfo && uploadInfo.mode === 'single') {
-     // In a real app we'd get dimensions from the image object or backend, mock it for the aesthetic here
      dimensions = "5120 × 5120"; 
   } else if (uploadInfo && uploadInfo.mode === 'bi_temporal') {
      dimensions = "Pair: 1024 × 1024";

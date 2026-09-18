@@ -38,7 +38,7 @@ export async function uploadImage(file) {
  * @param {string} query
  * @returns {Promise<{answer: string, query_type: string, confidence: null|number, detections: any[], metadata: object}>}
  */
-export async function queryImage(input, query) {
+export async function queryImage(input, query, personalization = null) {
   let bodyPayload = {};
   if (typeof input === "string") {
     bodyPayload = { image_id: input, query };
@@ -59,6 +59,10 @@ export async function queryImage(input, query) {
     } else {
       bodyPayload = { ...input, query };
     }
+  }
+
+  if (personalization) {
+    bodyPayload.personalization = personalization;
   }
 
   const res = await fetch(`${BASE_URL}/api/query`, {

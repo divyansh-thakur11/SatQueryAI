@@ -1,5 +1,39 @@
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
+
+/** Lightweight markdown renderer — handles headings, bold, hr, and paragraphs. */
+function MarkdownRenderer({ text }) {
+  const rendered = useMemo(() => {
+    if (!text) return [];
+    const lines = text.split(/\n/);
+    const elements = [];
+    let i = 0;
+    while (i < lines.length) {
+      const line = lines[i];
+      if (/^### /.test(line)) {
+        elements.push(<h4 key={i} style={{ fontWeight: 700, fontSize: '0.85rem', letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--color-accent, #7dd3fc)', margin: '0.75rem 0 0.25rem' }}>{line.slice(4)}</h4>);
+      } else if (/^## /.test(line)) {
+        elements.push(<h3 key={i} style={{ fontWeight: 700, fontSize: '0.9rem', letterSpacing: '0.05em', textTransform: 'uppercase', color: 'var(--color-accent, #7dd3fc)', margin: '0.75rem 0 0.25rem' }}>{line.slice(3)}</h3>);
+      } else if (/^# /.test(line)) {
+        elements.push(<h2 key={i} style={{ fontWeight: 700, fontSize: '1rem', letterSpacing: '0.04em', textTransform: 'uppercase', color: 'var(--color-accent, #7dd3fc)', margin: '0.75rem 0 0.25rem' }}>{line.slice(2)}</h2>);
+      } else if (/^---+$/.test(line.trim())) {
+        elements.push(<hr key={i} style={{ border: 'none', borderTop: '1px solid rgba(255,255,255,0.1)', margin: '0.5rem 0' }} />);
+      } else if (line.trim() === '') {
+        if (i > 0) elements.push(<br key={i} />);
+      } else {
+        const parts = line.split(/\*\*(.+?)\*\*/g);
+        const content = parts.map((part, pi) => pi % 2 === 1 ? <strong key={pi}>{part}</strong> : part);
+        elements.push(<p key={i} style={{ margin: '0.15rem 0', lineHeight: 1.6 }}>{content}</p>);
+      }
+      i++;
+    }
+    return elements;
+  }, [text]);
+  return <div className="markdown-answer">{rendered}</div>;
+}
 import { queryImage, downloadReport } from "../../api/client";
+import { useProfile } from "../../context/ProfileContext";
+import { actionClient } from "../../api/actionClient";
+import ActionReportModal from "./ActionReportModal";
 import {
   Send,
   Terminal,
@@ -40,6 +74,12 @@ export default function AIQueryPanel({
   const [error, setError] = useState(null);
   const [downloading, setDownloading] = useState(null);
   const [traceExpanded, setTraceExpanded] = useState(false);
+  
+  const [actionableObservation, setActionableObservation] = useState(null);
+  const [showActionModal, setShowActionModal] = useState(false);
+
+  const { profile } = useProfile();
+  const [overrideProfile, setOverrideProfile] = useState(null);
 
   const isCrossModal = uploadInfo?.mode === "cross_modal";
   const isBiTemporal = uploadInfo?.mode === "bi_temporal";
@@ -88,10 +128,18 @@ export default function AIQueryPanel({
     setLocalResult(null);
 
     try {
-      const res = await queryImage(uploadInfo, query.trim());
+      const activeProfile = overrideProfile || profile;
+      const res = await queryImage(uploadInfo, query.trim(), activeProfile);
       setLocalResult(res);
       onResult(res);
       setState("result");
+      
+      try {
+        const observation = await actionClient.extractActionability(res);
+        setActionableObservation(observation);
+      } catch (err) {
+        console.error("Failed to extract actionability:", err);
+      }
     } catch (err) {
       setError(err.message || "Analysis failed.");
       setState("error");
@@ -296,7 +344,7 @@ export default function AIQueryPanel({
                 <span className="tech-label section-heading">FINAL INTERPRETATION</span>
               </div>
               <div className="result-answer">
-                <p>{localResult.answer}</p>
+                <MarkdownRenderer text={localResult.answer} />
               </div>
             </div>
 
@@ -752,6 +800,27 @@ export default function AIQueryPanel({
               </div>
             )}
 
+            {/* ── ACTION REPORT BANNER ───────────────────────────────────── */}
+            {actionableObservation && (
+              <div className="action-report-banner bg-red-900/30 border border-red-500 rounded p-4 mb-4 flex items-center justify-between">
+                <div>
+                  <h4 className="text-red-400 font-bold flex items-center gap-2">
+                    <AlertTriangle size={16} /> ACTIONABLE ANOMALY DETECTED
+                  </h4>
+                  <p className="text-sm text-gray-300 mt-1">
+                    {actionableObservation.title} - This observation meets the threshold for an official action report.
+                  </p>
+                </div>
+                <button 
+                  onClick={() => setShowActionModal(true)}
+                  className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded text-sm font-bold flex items-center gap-2 whitespace-nowrap"
+                >
+                  <FileText size={16} />
+                  Generate Action Report
+                </button>
+              </div>
+            )}
+
             {/* ── 7. AUDIT REPORT DOWNLOADS ────────────────────────────────── */}
             <div className="report-actions">
               <button
@@ -779,6 +848,27 @@ export default function AIQueryPanel({
 
       {/* Query Input Bar */}
       <div className="query-input-section">
+        {profile && (
+          <div className="flex items-center justify-between mb-2 text-xs">
+            <span className="text-slate-400">Explanation:</span>
+            <select
+              className="bg-slate-800 border border-slate-700 text-slate-300 rounded px-2 py-1"
+              value={overrideProfile ? overrideProfile.preferred_detail : profile.preferred_detail}
+              onChange={(e) => {
+                const newDetail = e.target.value;
+                if (newDetail === profile.preferred_detail) {
+                  setOverrideProfile(null);
+                } else {
+                  setOverrideProfile({ ...profile, preferred_detail: newDetail });
+                }
+              }}
+            >
+              <option value="simple">Simple</option>
+              <option value="balanced">Balanced</option>
+              <option value="technical">Technical</option>
+            </select>
+          </div>
+        )}
         <form className="query-form" onSubmit={handleSubmit}>
           <input
             id="query-input-field"
@@ -806,6 +896,17 @@ export default function AIQueryPanel({
           </button>
         </form>
       </div>
+
+      {showActionModal && actionableObservation && (
+        <ActionReportModal 
+          observation={actionableObservation}
+          onClose={() => setShowActionModal(false)}
+          onSent={(result) => {
+            setShowActionModal(false);
+            console.log("Report sent successfully:", result);
+          }}
+        />
+      )}
     </div>
   );
 }

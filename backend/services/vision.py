@@ -70,6 +70,13 @@ class VisionModelProvider(abc.ABC):
             raise ValueError("At least one image must be provided to analyze_multiple.")
         return await self.analyze(images[0][0], images[0][1], query, query_type)
 
+    @abc.abstractmethod
+    async def generate_text(self, prompt: str) -> str:
+        """
+        Send a text-only prompt to the model and return the response.
+        Used for text rewriting, personalization, and structuring.
+        """
+
 
 
 # ── System prompt ──────────────────────────────────────────────────────────────
@@ -210,6 +217,41 @@ class GeminiProvider(VisionModelProvider):
                 "query_type": query_type,
             },
         }
+
+    async def generate_text(self, prompt: str) -> str:
+        """
+        Call Gemini with a text-only prompt to rewrite or structure text.
+        """
+        config = self._types.GenerateContentConfig(
+            temperature=0.2,
+            max_output_tokens=1024,
+        )
+
+        max_retries = 3
+        for attempt in range(max_retries):
+            try:
+                client = self._get_client()
+                import asyncio
+                loop = asyncio.get_running_loop()
+                def _do_call_text():
+                    return client.models.generate_content(
+                        model=self._model_name,
+                        contents=[prompt],
+                        config=config,
+                    )
+                response = await loop.run_in_executor(None, _do_call_text)
+                return response.text.strip()
+            except Exception as exc:
+                err_str = str(exc)
+                if ("429" in err_str or "RESOURCE_EXHAUSTED" in err_str or "Quota" in err_str) and attempt < max_retries - 1:
+                    import asyncio
+                    wait_sec = 3.0 * (attempt + 1)
+                    logger.warning("Gemini 429 hit during text generation. Retrying in %.1fs...", wait_sec)
+                    await asyncio.sleep(wait_sec)
+                else:
+                    logger.exception("Gemini generate_text failed.")
+                    raise RuntimeError(f"Gemini text generation error: {exc}") from exc
+        return ""
 
     async def analyze_multiple(
         self,
@@ -443,6 +485,11 @@ class VisionService:
             image_bytes, mime_type = prepare_for_inference(target_path)
             return await self._provider.analyze(image_bytes, mime_type, query, query_type)
 
+    async def generate_text(self, prompt: str) -> str:
+        """
+        Send a text-only prompt to the underlying provider.
+        """
+        return await self._provider.generate_text(prompt)
 
 def create_vision_service() -> VisionService:
     """

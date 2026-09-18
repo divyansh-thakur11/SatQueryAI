@@ -23,6 +23,7 @@ from models.schemas import QueryRequest, QueryResponse
 from services.agent_controller import AgentController
 from services.gemini_specialist import GeminiSpecialist
 from services.image_processor import get_image_metadata
+from services.personalization_service import PersonalizationService
 from services.specialist_registry import SpecialistRegistry
 from services.vision import VisionService, create_vision_service
 
@@ -71,11 +72,15 @@ except Exception as _lc_exc:
     logger.warning("LandCoverSpecialist registration failed: %s", _lc_exc)
 
 _agent_controller_singleton: AgentController = AgentController(registry=_registry_singleton)
-
+_personalization_service_singleton: PersonalizationService = PersonalizationService(_vision_service_singleton)
 
 def get_agent_controller() -> AgentController:
     """FastAPI dependency providing the agent orchestration controller."""
     return _agent_controller_singleton
+
+def get_personalization_service() -> PersonalizationService:
+    """FastAPI dependency providing the personalization service."""
+    return _personalization_service_singleton
 
 
 def _resolve_asset(image_id: str, asset_idx: int, meta_override: dict) -> InputAsset:
@@ -195,6 +200,7 @@ def _build_input_bundle(request: QueryRequest) -> InputBundle:
 async def query_image(
     request: QueryRequest,
     agent: AgentController = Depends(get_agent_controller),
+    personalizer: PersonalizationService = Depends(get_personalization_service),
 ) -> QueryResponse:
     """
     Analyse remote-sensing image(s) using the agentic multi-specialist architecture.
@@ -213,6 +219,13 @@ async def query_image(
 
     # ── 2. Run agent orchestration pipeline ─────────────────────────────────
     result = await agent.process_query(bundle=bundle, query=request.query)
+
+    # ── 3. Personalization Layer ────────────────────────────────────────────
+    if request.personalization and result.get("query_type") != "error":
+        logger.info("Applying personalization layer for expertise=%s, domain=%s", 
+                    request.personalization.expertise_level, request.personalization.domain)
+        personalized_answer = await personalizer.personalize_response(result, request.personalization)
+        result["answer"] = personalized_answer
 
     return QueryResponse(
         answer=result["answer"],

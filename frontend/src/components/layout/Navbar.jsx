@@ -1,7 +1,7 @@
-import { Satellite, Search, Layers, Activity } from 'lucide-react';
+import { Satellite, Search, Layers, Activity, Settings } from 'lucide-react';
 import { motion } from 'framer-motion';
 
-export default function Navbar({ onOpenCommandPalette, currentPath }) {
+export default function Navbar({ onOpenCommandPalette, currentPath, onOpenSettings }) {
   const handleNavClick = (e, path) => {
     e.preventDefault();
     if (path !== window.location.pathname) {
@@ -42,6 +42,13 @@ export default function Navbar({ onOpenCommandPalette, currentPath }) {
             <div className="status-dot online" />
             <span className="tech-label">SYSTEM ONLINE</span>
           </div>
+          <button 
+            className="command-btn ml-2"
+            onClick={onOpenSettings}
+            title="Profile Settings"
+          >
+            <Settings size={14} />
+          </button>
           <button 
             className="command-btn"
             onClick={onOpenCommandPalette}

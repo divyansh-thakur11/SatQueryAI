@@ -21,6 +21,14 @@ class UploadResponse(BaseModel):
     content_type: str = Field(..., description="Detected MIME type")
 
 
+# ── Personalization ──────────────────────────────────────────────────────────
+
+class PersonalizationConfig(BaseModel):
+    expertise_level: str = Field(..., description="beginner, intermediate, or advanced")
+    preferred_detail: str = Field(..., description="simple, balanced, or technical")
+    domain: str = Field(..., description="User's domain context (e.g. agriculture, general)")
+
+
 # ── Query ────────────────────────────────────────────────────────────────────
 
 class QueryRequest(BaseModel):
@@ -31,6 +39,7 @@ class QueryRequest(BaseModel):
     input_type: Optional[str] = Field(None, description="Input configuration: SINGLE, BI_TEMPORAL, CROSS_MODAL")
     query: str = Field(..., min_length=1, max_length=2000, description="Natural-language question about the image(s)")
     asset_metadata: Optional[Dict[str, Any]] = Field(default_factory=dict, description="Optional metadata per asset (modalities, timestamps)")
+    personalization: Optional[PersonalizationConfig] = Field(None, description="Optional profile for tailoring the response")
 
     @model_validator(mode="before")
     @classmethod

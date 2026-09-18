@@ -30,6 +30,8 @@ from config import settings
 from api.upload import router as upload_router
 from api.query import router as query_router
 from api.report import router as report_router
+from api.action_report import router as action_router
+from api.demo import router as demo_router
 
 # ── Logging ───────────────────────────────────────────────────────────────────
 logging.basicConfig(
@@ -63,6 +65,8 @@ app.add_middleware(
 app.include_router(upload_router, prefix="/api", tags=["Upload"])
 app.include_router(query_router, prefix="/api", tags=["Query"])
 app.include_router(report_router, prefix="/api", tags=["Report"])
+app.include_router(action_router, tags=["Action"])
+app.include_router(demo_router)
 
 
 # ── Health check ──────────────────────────────────────────────────────────────

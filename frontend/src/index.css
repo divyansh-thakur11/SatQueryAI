@@ -2,13 +2,6 @@
 
 @import "tailwindcss";
 
-@theme {
-  --animate-fade-in: fade-in 1s ease-out forwards;
-  --animate-fade-up: fade-up 1s ease-out forwards;
-  --color-primary: #ffffff;
-  --color-primary-foreground: #000000;
-}
-
 @keyframes fade-in {
   0% {
     opacity: 0;
@@ -59,6 +52,11 @@
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 12px;
+  /* Animations (formerly in @theme) */
+  --animate-fade-in: fade-in 1s ease-out forwards;
+  --animate-fade-up: fade-up 1s ease-out forwards;
+  --color-primary: #ffffff;
+  --color-primary-foreground: #000000;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body {
@@ -112,7 +110,9 @@ body::after {
 /* Utilities */
 .text-gradient {
   background: linear-gradient(135deg, var(--text-primary) 0%, var(--text-secondary) 100%);
-  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 .text-accent { color: var(--accent-primary); }
 .text-muted { color: var(--text-muted); }

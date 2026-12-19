@@ -1,0 +1,23 @@
+{
+  "cross_modal_concordance": {
+    "available": true,
+    "evaluated_grid": "64x64",
+    "joint_specular_water_pct": 16.85,
+    "radar_confirmed_builtup_pct": 0.0,
+    "sar_only_structural_scatterers_pct": 7.71,
+    "fusion_method": "dual_branch_radiometric_backscatter_cross_verification"
+  },
+  "spatial_alignment": {
+    "optical_crs": "EPSG:4326 (assumed)",
+    "sar_crs": "EPSG:4326 (assumed)",
+    "compatible_geometry": true
+  },
+  "permitted_parameters": {
+    "specular_water_threshold_norm": 0.22,
+    "double_bounce_threshold_norm": 0.72,
+    "min_scatterer_cluster_pixels": 6
+  },
+  "fusion_type": "multimodal_reasoning_dual_branch",
+  "spatial_localization": "DUAL_SENSOR_COREGISTERED",
+  "spatial_localization_note": "Optical spectral reflectance and SAR radar backscatter are extracted through separate quantitative raster branches and cross-verified jointly."
+}

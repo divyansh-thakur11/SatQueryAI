@@ -198,10 +198,10 @@ class GeminiProvider(VisionModelProvider):
                 break
             except Exception as exc:
                 err_str = str(exc)
-                if ("429" in err_str or "RESOURCE_EXHAUSTED" in err_str or "Quota" in err_str) and attempt < max_retries - 1:
+                if ("429" in err_str or "503" in err_str or "UNAVAILABLE" in err_str or "RESOURCE_EXHAUSTED" in err_str or "Quota" in err_str) and "PerDay" not in err_str and "per day" not in err_str.lower() and attempt < max_retries - 1:
                     import asyncio
-                    wait_sec = 3.0 * (attempt + 1)
-                    logger.warning("Gemini 429 Rate Limit hit. Retrying in %.1fs (attempt %d/%d)...", wait_sec, attempt + 1, max_retries)
+                    wait_sec = 2.0 * (attempt + 1)
+                    logger.warning("Gemini transient error (%s). Retrying in %.1fs (attempt %d/%d)...", err_str[:80], wait_sec, attempt + 1, max_retries)
                     await asyncio.sleep(wait_sec)
                 else:
                     logger.exception("Gemini API call failed for query_type=%s", query_type)
@@ -243,10 +243,10 @@ class GeminiProvider(VisionModelProvider):
                 return response.text.strip()
             except Exception as exc:
                 err_str = str(exc)
-                if ("429" in err_str or "RESOURCE_EXHAUSTED" in err_str or "Quota" in err_str) and attempt < max_retries - 1:
+                if ("429" in err_str or "503" in err_str or "UNAVAILABLE" in err_str or "RESOURCE_EXHAUSTED" in err_str or "Quota" in err_str) and "PerDay" not in err_str and "per day" not in err_str.lower() and attempt < max_retries - 1:
                     import asyncio
-                    wait_sec = 3.0 * (attempt + 1)
-                    logger.warning("Gemini 429 hit during text generation. Retrying in %.1fs...", wait_sec)
+                    wait_sec = 2.0 * (attempt + 1)
+                    logger.warning("Gemini transient error during text generation. Retrying in %.1fs...", wait_sec)
                     await asyncio.sleep(wait_sec)
                 else:
                     logger.exception("Gemini generate_text failed.")
@@ -297,10 +297,10 @@ class GeminiProvider(VisionModelProvider):
                 break
             except Exception as exc:
                 err_str = str(exc)
-                if ("429" in err_str or "RESOURCE_EXHAUSTED" in err_str or "Quota" in err_str) and attempt < max_retries - 1:
+                if ("429" in err_str or "503" in err_str or "UNAVAILABLE" in err_str or "RESOURCE_EXHAUSTED" in err_str or "Quota" in err_str) and "PerDay" not in err_str and "per day" not in err_str.lower() and attempt < max_retries - 1:
                     import asyncio
-                    wait_sec = 3.0 * (attempt + 1)
-                    logger.warning("Gemini 429 Rate Limit hit. Retrying in %.1fs (attempt %d/%d)...", wait_sec, attempt + 1, max_retries)
+                    wait_sec = 2.0 * (attempt + 1)
+                    logger.warning("Gemini transient error on multi-image call. Retrying in %.1fs (attempt %d/%d)...", wait_sec, attempt + 1, max_retries)
                     await asyncio.sleep(wait_sec)
                 else:
                     logger.exception("Gemini API call failed for multi-image query_type=%s", query_type)
@@ -398,6 +398,12 @@ class MockProvider(VisionModelProvider):
                 "warning": "Mock mode — responses are NOT grounded in the image.",
             },
         }
+
+    async def generate_text(self, prompt: str) -> str:
+        logger.warning(
+            "MockProvider.generate_text active — returning deterministic mock text."
+        )
+        return "[MOCK PROVIDER — text generation] Set VISION_PROVIDER=gemini for real text generation."
 
 
 
@@ -499,12 +505,14 @@ def create_vision_service() -> VisionService:
     (missing key, bad provider name) should surface immediately in the startup
     logs so the operator can fix it, rather than silently degrading to mock.
     """
+    import os
     from config import settings
 
-    provider = _build_provider(settings.vision_provider)
+    provider_choice = os.environ.get("VISION_PROVIDER", settings.vision_provider)
+    provider = _build_provider(provider_choice)
     logger.info(
         "VisionService initialised — provider: %s, config: VISION_PROVIDER=%s",
         type(provider).__name__,
-        settings.vision_provider,
+        provider_choice,
     )
     return VisionService(provider=provider)

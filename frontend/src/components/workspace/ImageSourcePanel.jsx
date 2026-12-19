@@ -47,7 +47,26 @@ export default function ImageSourcePanel({ onUploaded, currentUpload }) {
   const applyUploadResult = (info, slot) => {
     let newUploadState = currentUpload ? { ...currentUpload } : {};
     if (mode === 'single') {
-      onUploaded({ mode: 'single', image_id: info.image_id, ...info });
+      const mod = info.inferred_modality || 'optical';
+      const asset_metadata = {
+        "0": {
+          modality: mod,
+          filename: info.original_filename || info.filename,
+          ...(info.acquisition_timestamp ? { acquisition_timestamp: info.acquisition_timestamp } : {}),
+        },
+        [info.image_id]: {
+          modality: mod,
+          filename: info.original_filename || info.filename,
+          ...(info.acquisition_timestamp ? { acquisition_timestamp: info.acquisition_timestamp } : {}),
+        },
+      };
+      onUploaded({
+        mode: 'single',
+        image_id: info.image_id,
+        selected_modality: mod,
+        asset_metadata,
+        ...info,
+      });
     } else if (mode === 'bi_temporal') {
       if (slot === 'before') {
         newUploadState = { ...newUploadState, beforeInfo: info };
@@ -55,12 +74,29 @@ export default function ImageSourcePanel({ onUploaded, currentUpload }) {
         newUploadState = { ...newUploadState, afterInfo: info };
       }
       if (newUploadState.beforeInfo && newUploadState.afterInfo) {
+        const b = newUploadState.beforeInfo;
+        const a = newUploadState.afterInfo;
+        const bMod = b.inferred_modality && b.inferred_modality !== 'unknown' ? b.inferred_modality : 'optical';
+        const aMod = a.inferred_modality && a.inferred_modality !== 'unknown' ? a.inferred_modality : 'optical';
+        const asset_metadata = {
+          "0": {
+            modality: bMod,
+            filename: b.original_filename || b.filename,
+            ...(b.acquisition_timestamp ? { acquisition_timestamp: b.acquisition_timestamp } : {}),
+          },
+          "1": {
+            modality: aMod,
+            filename: a.original_filename || a.filename,
+            ...(a.acquisition_timestamp ? { acquisition_timestamp: a.acquisition_timestamp } : {}),
+          },
+        };
         onUploaded({
           mode: 'bi_temporal',
           input_type: 'BI_TEMPORAL',
-          image_ids: [newUploadState.beforeInfo.image_id, newUploadState.afterInfo.image_id],
-          beforeInfo: newUploadState.beforeInfo,
-          afterInfo: newUploadState.afterInfo,
+          image_ids: [b.image_id, a.image_id],
+          beforeInfo: b,
+          afterInfo: a,
+          asset_metadata,
         });
       } else {
         onUploaded({ mode: 'bi_temporal', ...newUploadState });
@@ -76,15 +112,16 @@ export default function ImageSourcePanel({ onUploaded, currentUpload }) {
       const image_ids = [];
       const asset_metadata = {};
       if (opt?.image_id) {
+        const optMod = opt.inferred_modality === 'multispectral' ? 'multispectral' : 'optical';
         image_ids.push(opt.image_id);
-        asset_metadata["0"] = { modality: "optical", filename: opt.filename };
-        asset_metadata[opt.image_id] = { modality: "optical", filename: opt.filename };
+        asset_metadata["0"] = { modality: optMod, filename: opt.original_filename || opt.filename };
+        asset_metadata[opt.image_id] = { modality: optMod, filename: opt.original_filename || opt.filename };
       }
       if (sar?.image_id) {
         image_ids.push(sar.image_id);
         const sarIdx = opt?.image_id ? "1" : "0";
-        asset_metadata[sarIdx] = { modality: "sar", filename: sar.filename };
-        asset_metadata[sar.image_id] = { modality: "sar", filename: sar.filename };
+        asset_metadata[sarIdx] = { modality: "sar", filename: sar.original_filename || sar.filename };
+        asset_metadata[sar.image_id] = { modality: "sar", filename: sar.original_filename || sar.filename };
       }
       onUploaded({
         mode: 'cross_modal',
@@ -97,13 +134,36 @@ export default function ImageSourcePanel({ onUploaded, currentUpload }) {
     }
   };
 
+  const handleSingleModalityChange = (newModality) => {
+    if (!currentUpload || !currentUpload.image_id) return;
+    const asset_metadata = {
+      "0": {
+        modality: newModality,
+        filename: currentUpload.original_filename || currentUpload.filename,
+        ...(currentUpload.acquisition_timestamp ? { acquisition_timestamp: currentUpload.acquisition_timestamp } : {}),
+      },
+      [currentUpload.image_id]: {
+        modality: newModality,
+        filename: currentUpload.original_filename || currentUpload.filename,
+        ...(currentUpload.acquisition_timestamp ? { acquisition_timestamp: currentUpload.acquisition_timestamp } : {}),
+      },
+    };
+    onUploaded({
+      ...currentUpload,
+      selected_modality: newModality,
+      inferred_modality: newModality,
+      requires_modality_confirmation: false,
+      asset_metadata,
+    });
+  };
+
   /** Load the single-image demo dataset from backend */
   const handleLoadSampleSingle = async () => {
     setUploadError(null);
     setUploadingState(prev => ({ ...prev, sample_single: true }));
     try {
       const info = await loadDemoImage("single");
-      onUploaded({ mode: 'single', image_id: info.image_id, ...info });
+      applyUploadResult(info, 'single');
     } catch (err) {
       setUploadError(err.message || "Failed to load sample");
     } finally {
@@ -126,11 +186,45 @@ export default function ImageSourcePanel({ onUploaded, currentUpload }) {
         image_ids: [beforeInfo.image_id, afterInfo.image_id],
         beforeInfo,
         afterInfo,
+        asset_metadata: {
+          "0": { modality: beforeInfo.inferred_modality || "optical", filename: beforeInfo.original_filename || beforeInfo.filename },
+          "1": { modality: afterInfo.inferred_modality || "optical", filename: afterInfo.original_filename || afterInfo.filename },
+        },
       });
     } catch (err) {
       setUploadError(err.message || "Failed to load sample pair");
     } finally {
       setUploadingState(prev => ({ ...prev, sample_pair: false }));
+    }
+  };
+
+  /** Load Optical + SAR demo pair from backend */
+  const handleLoadSampleCrossModal = async () => {
+    setUploadError(null);
+    setUploadingState(prev => ({ ...prev, sample_crossmodal: true }));
+    try {
+      const [opticalInfo, sarInfo] = await Promise.all([
+        loadDemoImage("optical"),
+        loadDemoImage("sar"),
+      ]);
+      const asset_metadata = {
+        "0": { modality: "optical", filename: opticalInfo.original_filename || opticalInfo.filename },
+        [opticalInfo.image_id]: { modality: "optical", filename: opticalInfo.original_filename || opticalInfo.filename },
+        "1": { modality: "sar", filename: sarInfo.original_filename || sarInfo.filename },
+        [sarInfo.image_id]: { modality: "sar", filename: sarInfo.original_filename || sarInfo.filename },
+      };
+      onUploaded({
+        mode: 'cross_modal',
+        input_type: 'CROSS_MODAL',
+        opticalInfo,
+        sarInfo,
+        image_ids: [opticalInfo.image_id, sarInfo.image_id],
+        asset_metadata,
+      });
+    } catch (err) {
+      setUploadError(err.message || "Failed to load Optical+SAR sample pair");
+    } finally {
+      setUploadingState(prev => ({ ...prev, sample_crossmodal: false }));
     }
   };
 
@@ -198,17 +292,86 @@ export default function ImageSourcePanel({ onUploaded, currentUpload }) {
               <div className="metadata-card">
                 <div className="metadata-header">
                   <ImageIcon size={16} className="text-accent" />
-                  <span className="filename" title={currentUpload.filename}>{currentUpload.filename}</span>
+                  <span className="filename" title={currentUpload.original_filename || currentUpload.filename}>
+                    {currentUpload.original_filename || currentUpload.filename}
+                  </span>
                   <button className="btn-icon-small" onClick={() => onUploaded(null)} title="Replace image">
                     <RefreshCw size={14} />
                   </button>
                 </div>
                 <div className="metadata-grid">
-                  <div className="meta-item"><span className="tech-label">SIZE</span><span>{(currentUpload.size_bytes / 1024).toFixed(1)} KB</span></div>
-                  <div className="meta-item"><span className="tech-label">TYPE</span><span>{currentUpload.content_type}</span></div>
-                  <div className="meta-item"><span className="tech-label">BANDS</span><span>RGB</span></div>
-                  <div className="meta-item"><span className="tech-label">MODALITY</span><span>OPTICAL</span></div>
+                  <div className="meta-item">
+                    <span className="tech-label">DIMENSIONS</span>
+                    <span>
+                      {currentUpload.width && currentUpload.height
+                        ? `${currentUpload.width} × ${currentUpload.height} px`
+                        : "N/A"}
+                    </span>
+                  </div>
+                  <div className="meta-item">
+                    <span className="tech-label">BANDS / DTYPE</span>
+                    <span>
+                      {currentUpload.band_count ? `${currentUpload.band_count} band(s)` : "N/A"}
+                      {currentUpload.dtype ? ` (${currentUpload.dtype})` : ""}
+                    </span>
+                  </div>
+                  <div className="meta-item">
+                    <span className="tech-label">CRS / DRIVER</span>
+                    <span>
+                      {currentUpload.crs || "Uncalibrated"}
+                      {currentUpload.driver ? ` [${currentUpload.driver}]` : ""}
+                    </span>
+                  </div>
+                  <div className="meta-item">
+                    <span className="tech-label">MODALITY</span>
+                    <select
+                      aria-label="Image Modality"
+                      value={currentUpload.selected_modality || currentUpload.inferred_modality || "optical"}
+                      onChange={(e) => handleSingleModalityChange(e.target.value)}
+                      style={{
+                        background: "rgba(15, 23, 42, 0.85)",
+                        border: "1px solid rgba(56, 189, 248, 0.35)",
+                        borderRadius: "4px",
+                        color: "#e2e8f0",
+                        fontSize: "0.72rem",
+                        padding: "2px 4px",
+                        textTransform: "uppercase",
+                      }}
+                    >
+                      <option value="optical">OPTICAL</option>
+                      <option value="multispectral">MULTISPECTRAL</option>
+                      <option value="sar">SAR (RADAR)</option>
+                      <option value="unknown">UNKNOWN</option>
+                    </select>
+                  </div>
+                  <div className="meta-item">
+                    <span className="tech-label">NODATA</span>
+                    <span>
+                      {currentUpload.nodata !== null && currentUpload.nodata !== undefined
+                        ? `${currentUpload.nodata}${currentUpload.has_nodata_pixels ? ` (${currentUpload.nodata_pct}%)` : ""}`
+                        : "None"}
+                    </span>
+                  </div>
+                  <div className="meta-item">
+                    <span className="tech-label">ACQUISITION</span>
+                    <span>{currentUpload.acquisition_timestamp || "Not in metadata"}</span>
+                  </div>
                 </div>
+                {currentUpload.requires_modality_confirmation && (
+                  <div
+                    style={{
+                      marginTop: "6px",
+                      padding: "6px 8px",
+                      background: "rgba(245, 158, 11, 0.14)",
+                      border: "1px solid rgba(245, 158, 11, 0.4)",
+                      borderRadius: "4px",
+                      fontSize: "0.72rem",
+                      color: "#fcd34d",
+                    }}
+                  >
+                    Modality auto-detection is ambiguous ({currentUpload.inferred_modality || "unknown"}). Please confirm sensor modality above.
+                  </div>
+                )}
               </div>
             ) : (
               <div className="upload-dropzone" onClick={() => singleInputRef.current?.click()}>
@@ -252,7 +415,16 @@ export default function ImageSourcePanel({ onUploaded, currentUpload }) {
               <span className="tech-label">IMAGE A (BEFORE / T1)</span>
               {currentUpload?.beforeInfo ? (
                 <div className="mini-meta">
-                  <span className="truncate">{currentUpload.beforeInfo.filename}</span>
+                  <div className="slot-info">
+                    <span className="truncate">{currentUpload.beforeInfo.original_filename || currentUpload.beforeInfo.filename}</span>
+                    <span className="filesize">
+                      {currentUpload.beforeInfo.width && currentUpload.beforeInfo.height
+                        ? `${currentUpload.beforeInfo.width}×${currentUpload.beforeInfo.height}px`
+                        : `${(currentUpload.beforeInfo.size_bytes / 1024).toFixed(1)} KB`}
+                      {currentUpload.beforeInfo.band_count ? ` • ${currentUpload.beforeInfo.band_count}B (${currentUpload.beforeInfo.dtype || 'uint8'})` : ""}
+                      {currentUpload.beforeInfo.crs ? ` • ${currentUpload.beforeInfo.crs}` : ""}
+                    </span>
+                  </div>
                   <button className="btn-icon-small" onClick={() => onUploaded({ ...currentUpload, beforeInfo: null })} title="Replace">
                     <RefreshCw size={12} />
                   </button>
@@ -268,7 +440,16 @@ export default function ImageSourcePanel({ onUploaded, currentUpload }) {
               <span className="tech-label">IMAGE B (AFTER / T2)</span>
               {currentUpload?.afterInfo ? (
                 <div className="mini-meta">
-                  <span className="truncate">{currentUpload.afterInfo.filename}</span>
+                  <div className="slot-info">
+                    <span className="truncate">{currentUpload.afterInfo.original_filename || currentUpload.afterInfo.filename}</span>
+                    <span className="filesize">
+                      {currentUpload.afterInfo.width && currentUpload.afterInfo.height
+                        ? `${currentUpload.afterInfo.width}×${currentUpload.afterInfo.height}px`
+                        : `${(currentUpload.afterInfo.size_bytes / 1024).toFixed(1)} KB`}
+                      {currentUpload.afterInfo.band_count ? ` • ${currentUpload.afterInfo.band_count}B (${currentUpload.afterInfo.dtype || 'uint8'})` : ""}
+                      {currentUpload.afterInfo.crs ? ` • ${currentUpload.afterInfo.crs}` : ""}
+                    </span>
+                  </div>
                   <button className="btn-icon-small" onClick={() => onUploaded({ ...currentUpload, afterInfo: null })} title="Replace">
                     <RefreshCw size={12} />
                   </button>
@@ -318,8 +499,14 @@ export default function ImageSourcePanel({ onUploaded, currentUpload }) {
                 <div className="mini-meta">
                   <ImageIcon size={14} className="text-accent" />
                   <div className="slot-info">
-                    <span className="truncate filename">{currentUpload.opticalInfo.filename}</span>
-                    <span className="filesize">{(currentUpload.opticalInfo.size_bytes / 1024).toFixed(1)} KB</span>
+                    <span className="truncate filename">{currentUpload.opticalInfo.original_filename || currentUpload.opticalInfo.filename}</span>
+                    <span className="filesize">
+                      {currentUpload.opticalInfo.width && currentUpload.opticalInfo.height
+                        ? `${currentUpload.opticalInfo.width}×${currentUpload.opticalInfo.height}px`
+                        : `${(currentUpload.opticalInfo.size_bytes / 1024).toFixed(1)} KB`}
+                      {currentUpload.opticalInfo.band_count ? ` • ${currentUpload.opticalInfo.band_count}B (${currentUpload.opticalInfo.dtype || 'uint8'})` : ""}
+                      {currentUpload.opticalInfo.inferred_modality ? ` • ${currentUpload.opticalInfo.inferred_modality.toUpperCase()}` : ""}
+                    </span>
                   </div>
                   <button className="btn-icon-small" onClick={() => handleRemoveCrossModalSlot('optical')} title="Remove/Replace Optical Image">
                     <X size={14} />
@@ -345,8 +532,14 @@ export default function ImageSourcePanel({ onUploaded, currentUpload }) {
                 <div className="mini-meta">
                   <Radio size={14} className="text-accent" />
                   <div className="slot-info">
-                    <span className="truncate filename">{currentUpload.sarInfo.filename}</span>
-                    <span className="filesize">{(currentUpload.sarInfo.size_bytes / 1024).toFixed(1)} KB</span>
+                    <span className="truncate filename">{currentUpload.sarInfo.original_filename || currentUpload.sarInfo.filename}</span>
+                    <span className="filesize">
+                      {currentUpload.sarInfo.width && currentUpload.sarInfo.height
+                        ? `${currentUpload.sarInfo.width}×${currentUpload.sarInfo.height}px`
+                        : `${(currentUpload.sarInfo.size_bytes / 1024).toFixed(1)} KB`}
+                      {currentUpload.sarInfo.band_count ? ` • ${currentUpload.sarInfo.band_count}B (${currentUpload.sarInfo.dtype || 'uint8'})` : ""}
+                      {currentUpload.sarInfo.inferred_modality ? ` • ${currentUpload.sarInfo.inferred_modality.toUpperCase()}` : ""}
+                    </span>
                   </div>
                   <button className="btn-icon-small" onClick={() => handleRemoveCrossModalSlot('sar')} title="Remove/Replace SAR Image">
                     <X size={14} />
@@ -359,6 +552,21 @@ export default function ImageSourcePanel({ onUploaded, currentUpload }) {
                 </button>
               )}
               <input ref={sarInputRef} type="file" accept=".tif,.tiff,.png,.jpg,.jpeg" className="sr-only" onChange={(e) => handleUpload(e.target.files?.[0], 'sar')} />
+            </div>
+            <div className="sample-datasets">
+              <span className="tech-label">SAMPLE DATASETS</span>
+              <button
+                id="btn-load-sample-crossmodal"
+                className="sample-btn"
+                onClick={handleLoadSampleCrossModal}
+                disabled={uploadingState['sample_crossmodal']}
+                title="Load bundled Sentinel-2 Optical + Sentinel-1 SAR sample pair"
+              >
+                {uploadingState['sample_crossmodal']
+                  ? <><Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> Loading Pair...</>
+                  : <><Map size={14} /> Load Sentinel-1/2 Pair</>
+                }
+              </button>
             </div>
           </div>
         )}

@@ -188,13 +188,12 @@ class TestTaskHintDoesNotAffectBiTemporal:
 class TestKeywordInferenceUnchanged:
     """Verify existing keyword routing still works when no hint given."""
 
-    def test_highway_no_hint_gives_classification(self, tmp_path):
-        """Without task_hint, 'highway' keyword still hits CLASSIFICATION (existing behaviour)."""
+    def test_highway_vqa_question_no_hint_gives_vqa(self, tmp_path):
+        """Even without task_hint, a VQA question mentioning 'highway' routes to VQA rather than being hijacked into CLASSIFICATION."""
         bundle = _make_single_bundle(tmp_path)
         planner = TaskPlanner()
         task, _ = planner.plan_task(bundle, "What type of infrastructure crosses the highway?")
-        # Without hint the keyword "highway" is in CLASSIFICATION patterns
-        assert task == TaskType.LAND_COVER_CLASSIFICATION
+        assert task == TaskType.VQA
 
     def test_describe_no_hint(self, tmp_path):
         bundle = _make_single_bundle(tmp_path)

@@ -1,0 +1,178 @@
+{
+  "upload_metadata": {
+    "image_id": "82ff2ae8eee1f6a7",
+    "filename": "82ff2ae8eee1f6a7.png",
+    "original_filename": "sentinel1_sar_river.png",
+    "url": "/api/images/82ff2ae8eee1f6a7",
+    "size_bytes": 4005,
+    "content_type": "image/png",
+    "width": 64,
+    "height": 64,
+    "band_count": 1,
+    "dtype": "uint8",
+    "driver": "PNG",
+    "crs": null,
+    "transform": null,
+    "bounds": null,
+    "nodata": null,
+    "has_nodata_pixels": false,
+    "nodata_pixel_count": 0,
+    "nodata_pct": 0.0,
+    "inferred_modality": "sar",
+    "modality_confidence": "high",
+    "requires_modality_confirmation": false,
+    "acquisition_timestamp": null,
+    "warnings": [
+      "Image (.png) missing CRS (expected for generic formats)."
+    ]
+  },
+  "specialist_sar_evidence": {
+    "asset_id": "82ff2ae8eee1f6a7",
+    "filename": "sentinel1_sar_river.png",
+    "modality": "SAR",
+    "dimensions": "64x64",
+    "bands": 1,
+    "crs": "Uncalibrated",
+    "format": "PNG",
+    "backscatter_statistics": {
+      "mean_normalized_backscatter": 0.2365,
+      "std_normalized_backscatter": 0.2526,
+      "speckle_variation_coefficient": 1.0681,
+      "mean_relative_backscatter_db": -8.74,
+      "p95_relative_backscatter_db": -0.74,
+      "specular_low_backscatter_water_pct": 66.65,
+      "double_bounce_high_backscatter_pct": 7.71,
+      "strong_scatterer_clusters_count": 5
+    },
+    "high_backscatter_regions": [
+      {
+        "region_id": 37,
+        "type": "high_backscatter_double_bounce",
+        "bbox": [
+          11,
+          10,
+          15,
+          14
+        ],
+        "area_pixels": 9,
+        "mean_db": -0.42
+      },
+      {
+        "region_id": 45,
+        "type": "high_backscatter_double_bounce",
+        "bbox": [
+          17,
+          13,
+          21,
+          18
+        ],
+        "area_pixels": 9,
+        "mean_db": -0.37
+      },
+      {
+        "region_id": 4,
+        "type": "high_backscatter_double_bounce",
+        "bbox": [
+          23,
+          0,
+          27,
+          4
+        ],
+        "area_pixels": 8,
+        "mean_db": -0.15
+      },
+      {
+        "region_id": 32,
+        "type": "high_backscatter_double_bounce",
+        "bbox": [
+          18,
+          9,
+          23,
+          12
+        ],
+        "area_pixels": 8,
+        "mean_db": -0.63
+      },
+      {
+        "region_id": 86,
+        "type": "high_backscatter_double_bounce",
+        "bbox": [
+          11,
+          28,
+          14,
+          31
+        ],
+        "area_pixels": 6,
+        "mean_db": -0.44
+      }
+    ],
+    "observable_characteristics": [
+      "Radar backscatter intensity & surface roughness",
+      "Double-bounce corner reflections (built-up structures & man-made objects)",
+      "Specular reflection / low backscatter (smooth water bodies & flat terrain)",
+      "Cloud-penetrating microwave imaging"
+    ]
+  },
+  "detections": [
+    {
+      "region_id": 37,
+      "type": "high_backscatter_double_bounce",
+      "bbox": [
+        11,
+        10,
+        15,
+        14
+      ],
+      "area_pixels": 9,
+      "mean_db": -0.42
+    },
+    {
+      "region_id": 45,
+      "type": "high_backscatter_double_bounce",
+      "bbox": [
+        17,
+        13,
+        21,
+        18
+      ],
+      "area_pixels": 9,
+      "mean_db": -0.37
+    },
+    {
+      "region_id": 4,
+      "type": "high_backscatter_double_bounce",
+      "bbox": [
+        23,
+        0,
+        27,
+        4
+      ],
+      "area_pixels": 8,
+      "mean_db": -0.15
+    },
+    {
+      "region_id": 32,
+      "type": "high_backscatter_double_bounce",
+      "bbox": [
+        18,
+        9,
+        23,
+        12
+      ],
+      "area_pixels": 8,
+      "mean_db": -0.63
+    },
+    {
+      "region_id": 86,
+      "type": "high_backscatter_double_bounce",
+      "bbox": [
+        11,
+        28,
+        14,
+        31
+      ],
+      "area_pixels": 6,
+      "mean_db": -0.44
+    }
+  ]
+}

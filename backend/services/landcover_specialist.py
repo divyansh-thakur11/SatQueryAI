@@ -394,10 +394,51 @@ class LandCoverSpecialist(Specialist):
             "execution_status": "completed",
         }
 
+        runner_up = top_predictions[1] if len(top_predictions) > 1 else None
+        third_pred = top_predictions[2] if len(top_predictions) > 2 else None
+        margin = round(top_prob - runner_up["prediction_probability"], 4) if runner_up else top_prob
+
+        top3_summary = ", ".join(
+            f"{p['class']} ({p['prediction_probability']:.2%})"
+            for p in top_predictions[:3]
+        )
+
+        class_descriptions = {
+            "AnnualCrop": "seasonal agricultural cropland characterized by regular parcel geometry and bare-soil/crop cycles",
+            "Forest": "dense arboreal canopy cover with low visible impervious surface",
+            "HerbaceousVegetation": "natural grassland, shrubland, or non-woody vegetated terrain",
+            "Highway": "major linear transport corridor and surrounding road infrastructure",
+            "Industrial": "large-footprint commercial or industrial structures with high-albedo roofs and impervious yards",
+            "Pasture": "managed grazing grassland with homogeneous herbaceous reflectance",
+            "PermanentCrop": "perennial agricultural cultivation such as orchards, vineyards, or plantations",
+            "Residential": "dense urban/suburban residential fabric with road networks and building rooftops",
+            "River": "linear hydrological channel or riverine waterway",
+            "SeaLake": "open standing water body (lake, reservoir, or coastal marine surface) with low optical reflectance",
+        }
+        cls_desc = class_descriptions.get(top_class, "remote-sensing land-cover class")
+
         answer_text = (
             f"Land-Cover Classification: {top_class} "
-            f"(RS Model Probability: {top_prob:.2%})."
+            f"(RS Model Probability: {top_prob:.2%}).\n\n"
+            f"Explanation & Model Evidence:\n"
+            f"- Dominant Class Interpretation: The EuroSAT-adapted ResNet18 specialist identified '{top_class}' "
+            f"({cls_desc}) as the highest-probability land-cover category.\n"
+            f"- Top-3 Class Distribution: {top3_summary} (margin over runner-up: +{margin:.2%}).\n"
+            f"- Provenance & Scope: Computed via local PyTorch inference on 'satquery_rs_resnet18_eurosat.pt' "
+            f"(64×64 RGB patch-level classification across 10 Sentinel-2 classes; softmax probabilities are uncalibrated)."
         )
+
+        permitted_params = {
+            "input_resolution": "64x64",
+            "top_k": 5,
+            "bands_used": "RGB (3-channel)",
+            "normalization": "ImageNet (mean=[0.485,0.456,0.406], std=[0.229,0.224,0.225])",
+        }
+        evidence["probability_margin"] = margin
+        evidence["permitted_parameters"] = permitted_params
+        metadata["probability_margin"] = margin
+        metadata["permitted_parameters"] = permitted_params
+        model_info["permitted_parameters"] = permitted_params
 
         return SpecialistOutput(
             answer=answer_text,

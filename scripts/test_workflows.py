@@ -34,6 +34,11 @@ def run_query(img1_id, query, img2_id=None):
     return resp.json()
 
 def test_workflows():
+    try:
+        requests.get("http://127.0.0.1:8000/api/health", timeout=2)
+    except requests.exceptions.ConnectionError:
+        import pytest
+        pytest.skip("Live backend server at 127.0.0.1:8000 is not running; skipping live HTTP script test.")
     print("Uploading test image 1...")
     img1_id = upload_image(test_img)
     print("Uploading test image 2...")

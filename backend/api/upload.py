@@ -7,6 +7,7 @@ returns a structured UploadResponse.
 from __future__ import annotations
 
 import hashlib
+import json
 import mimetypes
 import time
 from pathlib import Path
@@ -17,6 +18,7 @@ from fastapi.responses import FileResponse
 
 from config import settings
 from models.schemas import UploadResponse
+from services.geospatial_raster import SingleRasterValidator
 from services.image_processor import SUPPORTED_TYPES, ImageProcessingError
 
 router = APIRouter()
@@ -32,6 +34,60 @@ def _safe_filename(original: str, image_id: str) -> str:
     """Return a collision-safe filename preserving the original extension."""
     suffix = Path(original).suffix.lower() or ".jpg"
     return f"{image_id}{suffix}"
+
+
+def build_upload_response_with_metadata(
+    image_id: str,
+    file_path: Path,
+    original_filename: str,
+    content_type: str,
+    size_bytes: int,
+) -> UploadResponse:
+    """Inspect raster metadata on disk, persist sidecar .meta.json, and build UploadResponse."""
+    val_res = SingleRasterValidator.validate(file_path, original_filename=original_filename)
+    meta = val_res.metadata
+    sidecar = settings.upload_path / f"{image_id}.meta.json"
+    sidecar_payload = {
+        "image_id": image_id,
+        "stored_filename": file_path.name,
+        "original_filename": original_filename,
+        "content_type": content_type,
+        "size_bytes": size_bytes,
+        "valid": val_res.valid,
+        "warnings": val_res.warnings,
+        "errors": val_res.errors,
+        "raster_meta": meta.to_dict() if meta else None,
+    }
+    try:
+        sidecar.write_text(json.dumps(sidecar_payload, indent=2, default=str), encoding="utf-8")
+    except Exception:
+        pass
+
+    return UploadResponse(
+        image_id=image_id,
+        filename=file_path.name,
+        original_filename=original_filename,
+        url=f"/api/images/{image_id}",
+        size_bytes=size_bytes,
+        content_type=content_type,
+        width=meta.width if meta else None,
+        height=meta.height if meta else None,
+        band_count=meta.band_count if meta else None,
+        dtype=meta.dtype if meta else None,
+        driver=meta.driver if meta else None,
+        crs=meta.crs if meta else None,
+        transform=meta.transform if meta else None,
+        bounds=meta.bounds if meta else None,
+        nodata=meta.nodata if meta else None,
+        has_nodata_pixels=meta.has_nodata_pixels if meta else None,
+        nodata_pixel_count=meta.nodata_pixel_count if meta else None,
+        nodata_pct=meta.nodata_pct if meta else None,
+        inferred_modality=meta.inferred_modality if meta else None,
+        modality_confidence=meta.modality_confidence if meta else None,
+        requires_modality_confirmation=bool(meta.requires_modality_confirmation) if meta else True,
+        acquisition_timestamp=meta.acquisition_timestamp if meta else None,
+        warnings=val_res.warnings,
+    )
 
 
 @router.post(
@@ -87,12 +143,12 @@ async def upload_image(file: UploadFile = File(...)) -> UploadResponse:
             detail=f"Failed to save file: {exc}",
         ) from exc
 
-    return UploadResponse(
+    return build_upload_response_with_metadata(
         image_id=image_id,
-        filename=safe_name,
-        url=f"/api/images/{image_id}",
-        size_bytes=total_bytes,
+        file_path=dest,
+        original_filename=file.filename or safe_name,
         content_type=content_type,
+        size_bytes=total_bytes,
     )
 
 
@@ -103,14 +159,51 @@ async def upload_image(file: UploadFile = File(...)) -> UploadResponse:
 )
 async def get_image(image_id: str) -> FileResponse:
     """Serve a previously uploaded image by its image_id."""
-    # Find the file (extension may vary)
-    matches = list(settings.upload_path.glob(f"{image_id}.*"))
+    matches = [
+        p for p in settings.upload_path.glob(f"{image_id}.*")
+        if not p.name.endswith(".meta.json")
+    ]
     if not matches:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"No image found with id '{image_id}'.",
         )
     return FileResponse(path=str(matches[0]))
+
+
+@router.get(
+    "/images/{image_id}/metadata",
+    response_model=UploadResponse,
+    summary="Retrieve extracted geospatial and raster metadata for an uploaded image",
+)
+async def get_image_metadata_endpoint(image_id: str) -> UploadResponse:
+    """Inspect and return real raster metadata (bands, dimensions, dtype, CRS, NoData, modality) for an uploaded image."""
+    matches = [
+        p for p in settings.upload_path.glob(f"{image_id}.*")
+        if not p.name.endswith(".meta.json")
+    ]
+    if not matches:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"No image found with id '{image_id}'.",
+        )
+    file_path = matches[0]
+    sidecar = settings.upload_path / f"{image_id}.meta.json"
+    orig_name = file_path.name
+    if sidecar.exists():
+        try:
+            sc_data = json.loads(sidecar.read_text(encoding="utf-8"))
+            orig_name = sc_data.get("original_filename") or file_path.name
+        except Exception:
+            pass
+    content_type = mimetypes.guess_type(str(file_path))[0] or "image/jpeg"
+    return build_upload_response_with_metadata(
+        image_id=image_id,
+        file_path=file_path,
+        original_filename=orig_name,
+        content_type=content_type,
+        size_bytes=file_path.stat().st_size,
+    )
 
 
 @router.get(

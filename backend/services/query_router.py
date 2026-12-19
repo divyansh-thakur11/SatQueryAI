@@ -28,6 +28,34 @@ class QueryType(str, Enum):
     GENERAL_QUESTION = "general_question"
 
 
+_EXPLICIT_CLASSIFICATION_KEYWORDS: List[str] = [
+    "classify this scene", "dominant scene type", "dominant land cover",
+    "dominant land", "dominant class",
+    "classify land cover", "classify land",
+    "land cover", "land-cover", "land use", "land-use",
+    "what type of land", "type of land", "land type", "what kind of land", "kind of land",
+    "what type of area", "type of area", "urban or rural",
+    "classify", "classification", "category",
+    "mainly agricultural", "region agricultural", "area mainly",
+    "predominantly", "primary activity is agriculture",
+    "is there farmland in this scene", "any farming happening", "show me the farmland",
+    "cropland or grassland", "dense forest is visible", "check if this is woodland",
+    "looks like a residential area", "high density urban area",
+    "noticeable built-up", "noticeable built up", "heavy industrial facilities",
+    "multiple water bodies are present", "identify the vegetation density",
+]
+
+_VQA_PRIORITY_PATTERNS: List[str] = [
+    "is there a", "is there an", "are there",
+    "what object", "what objects", "what structures", "what buildings", "what vehicles",
+    "what infrastructure", "type of infrastructure", "crosses the", "crossing the",
+    "next to the", "near the", "beside the", "adjacent to",
+    "what can you see", "what do you see", "what can be seen",
+    "visible in this image", "in this image",
+    "does it have", "does this have", "does this contain",
+    "what color", "what shape",
+]
+
 _PATTERNS: List[Tuple[QueryType, List[str]]] = [
     (
         QueryType.CHANGE_DETECTION,
@@ -46,23 +74,6 @@ _PATTERNS: List[Tuple[QueryType, List[str]]] = [
         ["how many", "count", "number of", "quantif"],
     ),
     (
-        QueryType.CLASSIFICATION,
-        [
-            "classify this scene", "dominant scene type", "dominant land cover",
-            "classify land cover", "classify land",
-            "land cover", "land-cover", "land use", "land-use",
-            "what type of land", "type of land", "land type", "what kind of land", "kind of land",
-            "what type of area", "type of area", "urban or rural",
-            "classify", "classification", "category", "what kind",
-            "agricultural", "agriculture", "farming", "farmland", "cropland", "croplands", "crop", "crops",
-            "forest", "forestry", "woodland", "woodlands", "woods",
-            "residential", "urban", "built-up", "built up", "industrial",
-            "vegetation", "pasture", "pastures", "river", "rivers",
-            "water body", "water bodies", "waterbody", "sea/lake",
-            "highway",
-        ],
-    ),
-    (
         QueryType.DESCRIPTION,
         [
             "describe", "description", "summary", "summarise", "summarize",
@@ -73,27 +84,67 @@ _PATTERNS: List[Tuple[QueryType, List[str]]] = [
         ],
     ),
     (
+        QueryType.CLASSIFICATION,
+        _EXPLICIT_CLASSIFICATION_KEYWORDS,
+    ),
+    (
         QueryType.OBJECT_QUESTION,
         [
-            "what objects", "what structures", "what buildings", "what vehicles",
-            "what can you see", "what do you see", "what can be seen",
+            *_VQA_PRIORITY_PATTERNS,
             "object", "objects", "detect", "identify", "locate", "find", "spot", "visible", "presence",
-            "is there", "are there", "does it have", "does this have", "does this contain",
+            "is there", "are there",
             "is this", "are these",
             "what", "where", "how", "does",
         ],
     ),
 ]
 
+_SCENE_CLASS_NOUNS: List[str] = [
+    "agricultural", "agriculture", "farming", "farmland", "cropland", "croplands",
+    "forest", "forestry", "woodland", "woodlands",
+    "residential", "urban", "built-up", "built up", "industrial",
+    "vegetation", "pasture", "pastures", "water bodies", "waterbody", "sea/lake",
+]
+
 
 def classify_query(query: str) -> QueryType:
-    """Return the most likely QueryType for the given natural-language query."""
-    normalised = query.lower()
+    """
+    Return the most likely QueryType for the given natural-language query.
 
-    for query_type, keywords in _PATTERNS:
+    Guarantees that VQA object/presence/relational questions (e.g. 'Is there a river in this image?',
+    'Is there a highway next to the river?', 'What type of infrastructure crosses the highway?')
+    are NOT hijacked into CLASSIFICATION merely because they mention a geographic feature noun.
+    """
+    normalised = query.lower().strip()
+
+    # 1. Explicit change, count, or description/captioning patterns
+    for query_type in (QueryType.CHANGE_DETECTION, QueryType.COUNT, QueryType.DESCRIPTION):
+        keywords = dict(_PATTERNS)[query_type]
         for kw in keywords:
             if re.search(r"\b" + re.escape(kw) + r"\b", normalised):
                 return query_type
+
+    # 2. Explicit land-cover / scene-classification phrases
+    for kw in _EXPLICIT_CLASSIFICATION_KEYWORDS:
+        if re.search(r"\b" + re.escape(kw) + r"\b", normalised):
+            return QueryType.CLASSIFICATION
+
+    # 3. Specific object / presence / relational VQA questions
+    #    (e.g. "Is there a river in this image?", "Is there a water body visible?",
+    #     "Is there a highway next to the river?", "What type of infrastructure crosses the highway?")
+    for kw in _VQA_PRIORITY_PATTERNS:
+        if re.search(r"\b" + re.escape(kw) + r"\b", normalised):
+            return QueryType.OBJECT_QUESTION
+
+    # 4. Scene-level land-cover statements/descriptors without object-question framing
+    for kw in _SCENE_CLASS_NOUNS:
+        if re.search(r"\b" + re.escape(kw) + r"\b", normalised):
+            return QueryType.CLASSIFICATION
+
+    # 5. General object/VQA keywords
+    for kw in dict(_PATTERNS)[QueryType.OBJECT_QUESTION]:
+        if re.search(r"\b" + re.escape(kw) + r"\b", normalised):
+            return QueryType.OBJECT_QUESTION
 
     return QueryType.GENERAL_QUESTION
 

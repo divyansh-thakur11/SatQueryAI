@@ -1,5 +1,11 @@
 import logging
 import json
+import re
+from datetime import datetime
+try:
+    import numpy as np
+except ImportError:
+    np = None
 try:
     import rasterio
     from rasterio.errors import RasterioIOError
@@ -16,7 +22,142 @@ from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
-SUPPORTED_EXTENSIONS = {'.tif', '.tiff', '.png', '.jpg', '.jpeg'}
+SUPPORTED_EXTENSIONS = {'.tif', '.tiff', '.png', '.jpg', '.jpeg', '.webp'}
+
+
+def _extract_acquisition_timestamp(filename: str, tags: Optional[Dict[str, Any]] = None) -> Optional[str]:
+    """
+    Extract acquisition date/timestamp from raster metadata tags or standard satellite filename conventions.
+    Never fabricates a date if none is present.
+    """
+    tags = tags or {}
+    tag_candidates = [
+        "TIFFTAG_DATETIME",
+        "DATETIME",
+        "DateTime",
+        "DateTimeOriginal",
+        "ACQUISITION_DATE",
+        "acquisition_date",
+        "DATE_TIME",
+        "SENSING_TIME",
+        "START_TIME",
+        "TIMESTAMP",
+    ]
+    for key in tag_candidates:
+        val = tags.get(key)
+        if not val:
+            # Case-insensitive lookup
+            for tk, tv in tags.items():
+                if str(tk).lower() == key.lower() and tv:
+                    val = tv
+                    break
+        if val:
+            raw = str(val).strip()
+            # Standard TIFF datetime: "YYYY:MM:DD HH:MM:SS"
+            m_tiff = re.match(r"^(\d{4}):(\d{2}):(\d{2})\s+(\d{2}:\d{2}:\d{2})$", raw)
+            if m_tiff:
+                return f"{m_tiff.group(1)}-{m_tiff.group(2)}-{m_tiff.group(3)}T{m_tiff.group(4)}"
+            try:
+                dt = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+                return dt.isoformat()
+            except ValueError:
+                pass
+            m_iso = re.search(r"((?:19|20)\d{2}-\d{2}-\d{2}(?:[T\s]\d{2}:\d{2}:\d{2})?)", raw)
+            if m_iso:
+                return m_iso.group(1).replace(" ", "T")
+
+    # Check standard satellite filename patterns (e.g., S1A_..._20230514T061230, S2A_MSIL2A_20220819, 2023-07-15)
+    m_dash = re.search(r"((?:19|20)\d{2}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01]))", filename)
+    if m_dash:
+        return m_dash.group(1)
+
+    m_sat = re.search(
+        r"(?:S1[AB]|S2[AB]|LC0[89]|LE07|LT05|RS2|RISAT|CARTOSAT|LANDSAT|SENTINEL)[A-Z0-9_-]*?((?:19|20)\d{2})(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])(?:T(\d{2})(\d{2})(\d{2}))?",
+        filename,
+        re.IGNORECASE,
+    )
+    if m_sat:
+        y, mo, d, hh, mm, ss = m_sat.groups()
+        if hh and mm and ss:
+            return f"{y}-{mo}-{d}T{hh}:{mm}:{ss}"
+        return f"{y}-{mo}-{d}"
+
+    return None
+
+
+def _infer_raster_modality(
+    filename: str,
+    band_count: Optional[int],
+    dtype: Optional[str],
+    driver: Optional[str],
+    tags: Optional[Dict[str, Any]] = None,
+    color_interp: Optional[Tuple[str, ...]] = None,
+) -> Tuple[str, str, bool]:
+    """
+    Infer image modality ('optical', 'multispectral', 'sar', 'unknown') from
+    metadata tags, band count, data type, color interpretation, and sensor filename conventions.
+
+    Returns:
+        (inferred_modality, modality_confidence, requires_user_confirmation)
+    """
+    tags = tags or {}
+    fname_lower = filename.lower()
+    tags_blob = " ".join(f"{k}={v}" for k, v in tags.items()).lower()
+
+    # 1. Explicit metadata tags take highest priority
+    sar_tag_markers = ("sar", "synthetic aperture radar", "sentinel-1", "sentinel1", "risat", "radarsat", "backscatter", "polarization", "vv", "vh", "hh", "hv")
+    ms_tag_markers = ("multispectral", "multi-spectral", "sentinel-2", "sentinel2", "landsat", "cartosat-2s_ms", "nir")
+    opt_tag_markers = ("optical", "truecolor", "rgb")
+
+    if any(m in tags_blob for m in sar_tag_markers):
+        return ("sar", "high", False)
+    if any(m in tags_blob for m in ms_tag_markers):
+        return ("multispectral", "high", False)
+    if any(m in tags_blob for m in opt_tag_markers):
+        if band_count and band_count > 3:
+            return ("multispectral", "high", False)
+        return ("optical", "high", False)
+
+    # 2. Explicit sensor / modality filename conventions
+    sar_name_pattern = r"(?:^|[_\-\.\s])(sar|sentinel1|sentinel-1|s1a|s1b|risat|radarsat|palsar|terrasar|backscatter|radar|vv|vh|hh|hv)(?:$|[_\-\.\s\d])"
+    ms_name_pattern = r"(?:^|[_\-\.\s])(multispectral|multi|ms|sentinel2|sentinel-2|s2a|s2b|landsat|b08|nir)(?:$|[_\-\.\s\d])"
+    opt_name_pattern = r"(?:^|[_\-\.\s])(optical|rgb|truecolor|levir|eurosat|vrsbench|cartosat)(?:$|[_\-\.\s\d])"
+
+    if re.search(sar_name_pattern, fname_lower):
+        return ("sar", "high", False)
+
+    # 3. Band-count and data-type structural rules
+    if band_count is not None:
+        if band_count > 4:
+            return ("multispectral", "high", False)
+        if band_count == 4:
+            interp_lower = tuple(str(c).lower() for c in (color_interp or ()))
+            if "alpha" in interp_lower or fname_lower.endswith((".png", ".webp")):
+                if re.search(ms_name_pattern, fname_lower):
+                    return ("multispectral", "high", False)
+                return ("optical", "medium", False)
+            return ("multispectral", "high", False)
+        if band_count == 2:
+            # 2-band rasters in remote sensing are typically dual-pol SAR (VV+VH or HH+HV)
+            return ("sar", "medium", True)
+        if band_count == 1:
+            # Single-band raster without explicit optical/SAR tags is ambiguous (SAR or panchromatic)
+            # Never silently mislabel a 1-band raster as optical
+            if re.search(opt_name_pattern, fname_lower):
+                return ("optical", "medium", True)
+            dtype_lower = (dtype or "").lower()
+            if any(t in dtype_lower for t in ("float", "complex", "int16", "uint16")):
+                return ("sar", "medium", True)
+            return ("unknown", "unreliable", True)
+        if band_count == 3:
+            if re.search(ms_name_pattern, fname_lower):
+                return ("optical", "high", False)
+            if re.search(opt_name_pattern, fname_lower):
+                return ("optical", "high", False)
+            return ("optical", "medium", False)
+
+    return ("unknown", "unreliable", True)
+
 
 @dataclass
 class RasterMetadata:
@@ -28,11 +169,18 @@ class RasterMetadata:
     band_count: Optional[int] = None
     dtype: Optional[str] = None
     crs: Optional[str] = None
-    transform: Optional[List[float]] = None # [a, b, c, d, e, f] from affine
+    transform: Optional[List[float]] = None  # [a, b, c, d, e, f] from affine
     resolution: Optional[Tuple[float, float]] = None
-    bounds: Optional[Dict[str, float]] = None # {left, bottom, right, top}
+    bounds: Optional[Dict[str, float]] = None  # {left, bottom, right, top}
     nodata: Optional[float] = None
     tags: Dict[str, str] = field(default_factory=dict)
+    inferred_modality: Optional[str] = None
+    modality_confidence: Optional[str] = None
+    requires_modality_confirmation: bool = False
+    acquisition_timestamp: Optional[str] = None
+    has_nodata_pixels: Optional[bool] = None
+    nodata_pixel_count: Optional[int] = None
+    nodata_pct: Optional[float] = None
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
@@ -46,10 +194,11 @@ class ValidationResult:
 
 class SingleRasterValidator:
     @staticmethod
-    def validate(file_path: Path) -> ValidationResult:
+    def validate(file_path: Path, original_filename: Optional[str] = None) -> ValidationResult:
         errors = []
         warnings = []
         metadata = None
+        effective_name = original_filename or file_path.name
 
         if not file_path.exists():
             return ValidationResult(valid=False, errors=[f"File not found: {file_path}"])
@@ -64,14 +213,28 @@ class SingleRasterValidator:
                 from PIL import Image
                 with Image.open(file_path) as img:
                     width, height = img.size
-                    band_count = len(img.getbands()) if hasattr(img, "getbands") else 3
+                    bands_tuple = img.getbands() if hasattr(img, "getbands") else ("R", "G", "B")
+                    band_count = len(bands_tuple)
+                    inf_mod, mod_conf, req_confirm = _infer_raster_modality(
+                        filename=effective_name,
+                        band_count=band_count,
+                        dtype=str(img.mode),
+                        driver=img.format or ext.lstrip(".").upper(),
+                        tags={},
+                        color_interp=bands_tuple,
+                    )
+                    acq_ts = _extract_acquisition_timestamp(effective_name, {})
                     metadata = RasterMetadata(
-                        filename=file_path.name,
+                        filename=effective_name,
                         driver=img.format or ext.lstrip(".").upper(),
                         width=width,
                         height=height,
                         band_count=band_count,
                         dtype=str(img.mode),
+                        inferred_modality=inf_mod,
+                        modality_confidence=mod_conf,
+                        requires_modality_confirmation=req_confirm,
+                        acquisition_timestamp=acq_ts,
                     )
                     return ValidationResult(
                         valid=True,
@@ -109,7 +272,43 @@ class SingleRasterValidator:
                 } if not is_uncalibrated else None
                 
                 nodata = src.nodata
-                tags = src.tags()
+                tags = dict(src.tags() or {})
+                color_interp = tuple(ci.name for ci in getattr(src, "colorinterp", ()) or ())
+
+                # Inspect NoData pixel statistics when nodata or float NaNs may exist
+                has_nodata_pixels = False
+                nodata_pixel_count = 0
+                nodata_pct = 0.0
+                if np is not None and width and height and width > 0 and height > 0 and band_count and band_count > 0:
+                    try:
+                        if nodata is not None or (dtype and "float" in str(dtype).lower()):
+                            b1 = src.read(1)
+                            mask_nd = np.isnan(b1) if (nodata is not None and np.isnan(nodata)) else (b1 == nodata if nodata is not None else np.isnan(b1))
+                            nodata_pixel_count = int(np.sum(mask_nd))
+                            total_px = int(b1.size)
+                            if nodata_pixel_count > 0 and total_px > 0:
+                                has_nodata_pixels = True
+                                nodata_pct = round((nodata_pixel_count / total_px) * 100.0, 2)
+                                warnings.append(
+                                    f"Raster contains {nodata_pixel_count:,} NoData pixels ({nodata_pct:.2f}% of band 1; nodata={nodata})."
+                                )
+                    except Exception:
+                        pass
+
+                inf_mod, mod_conf, req_confirm = _infer_raster_modality(
+                    filename=effective_name,
+                    band_count=band_count,
+                    dtype=dtype,
+                    driver=driver,
+                    tags=tags,
+                    color_interp=color_interp,
+                )
+                if req_confirm:
+                    warnings.append(
+                        f"Modality auto-detection is '{inf_mod}' (confidence: {mod_conf}); user confirmation recommended."
+                    )
+
+                acq_ts = _extract_acquisition_timestamp(effective_name, tags)
 
                 if width is None or height is None or width <= 0 or height <= 0:
                     errors.append("Invalid raster dimensions.")
@@ -117,7 +316,7 @@ class SingleRasterValidator:
                     errors.append("Invalid band count.")
 
                 metadata = RasterMetadata(
-                    filename=file_path.name,
+                    filename=effective_name,
                     driver=driver,
                     width=width,
                     height=height,
@@ -128,7 +327,14 @@ class SingleRasterValidator:
                     resolution=res,
                     bounds=bounds,
                     nodata=nodata,
-                    tags=tags
+                    tags=tags,
+                    inferred_modality=inf_mod,
+                    modality_confidence=mod_conf,
+                    requires_modality_confirmation=req_confirm,
+                    acquisition_timestamp=acq_ts,
+                    has_nodata_pixels=has_nodata_pixels,
+                    nodata_pixel_count=nodata_pixel_count,
+                    nodata_pct=nodata_pct,
                 )
         except RasterioIOError as e:
             errors.append(f"Cannot open or read raster file: {e}")

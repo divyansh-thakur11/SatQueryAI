@@ -7,11 +7,16 @@ and never read environment variables directly.
 Phase 2B-2: Extended with ChangeFormer / WSL2 runtime configuration.
 """
 import os
+import sys
 from pathlib import Path
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Absolute path to the project root (parent of the backend/ directory).
 PROJECT_ROOT: Path = Path(__file__).parent.parent
+_DEFAULT_VENV_PYTHON = PROJECT_ROOT / ".venv2" / "Scripts" / "python.exe"
+_DEFAULT_LOCAL_PYTHON = str(_DEFAULT_VENV_PYTHON.resolve()) if _DEFAULT_VENV_PYTHON.exists() else sys.executable
+_DEFAULT_LOCAL_REPO_DIR = str((PROJECT_ROOT / "models" / "ChangeFormer").resolve())
+_DEFAULT_LOCAL_CKPT_DIR = str((PROJECT_ROOT / "models" / "checkpoints" / "ChangeFormer_LEVIR").resolve())
 
 # Resolve .env: look in the backend dir first, then fall back to the project root.
 _here = Path(__file__).parent
@@ -49,9 +54,8 @@ class Settings(BaseSettings):
     frontend_origin: str = "http://localhost:5173"
 
     # ── ChangeFormer / Change Detection ────────────────────────────────────
-    # Runtime mode: "wsl" (WSL2 Python) | "local" (local venv Python)
-    # WSL2 is the validated runtime; "local" is for environments where torch is available.
-    changeformer_runtime: str = "wsl"
+    # Runtime mode: "local" (local venv Python) | "wsl" (WSL2 Python)
+    changeformer_runtime: str = "local"
 
     # WSL2 runtime settings (used when changeformer_runtime="wsl")
     changeformer_wsl_distro: str = "Ubuntu"
@@ -64,9 +68,9 @@ class Settings(BaseSettings):
     )
 
     # Local runtime settings (used when changeformer_runtime="local")
-    changeformer_local_python: str = ""   # path to Python exe with torch/timm/einops
-    changeformer_local_repo_dir: str = ""  # path to ChangeFormer repo on Windows
-    changeformer_local_checkpoint_dir: str = ""  # path to checkpoint dir on Windows
+    changeformer_local_python: str = _DEFAULT_LOCAL_PYTHON
+    changeformer_local_repo_dir: str = _DEFAULT_LOCAL_REPO_DIR
+    changeformer_local_checkpoint_dir: str = _DEFAULT_LOCAL_CKPT_DIR
 
     # Shared ChangeFormer model settings
     changeformer_checkpoint_name: str = "best_ckpt.pt"

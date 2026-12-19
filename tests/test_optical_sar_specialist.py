@@ -201,9 +201,9 @@ class RecordingMockProvider(MockProvider):
 
 
 class FailingMockProvider(MockProvider):
-    """Mock provider that simulates API or runtime failure."""
+    """Mock provider that simulates hard runtime failure."""
     async def analyze_multiple(self, images: List[Tuple[bytes, str]], query: str, query_type: str) -> Dict[str, Any]:
-        raise RuntimeError("Google Gemini API quota exceeded or connection reset")
+        raise RuntimeError("Google Gemini API connection reset or invalid payload")
 
 
 @pytest.fixture
@@ -319,7 +319,7 @@ async def test_optical_sar_multimodal_failure_handled_honestly(valid_optical_ass
     assert output.metadata["execution_status"] == "failed"
     assert output.model_info["status"] == "failed"
     assert "failed" in output.answer.lower()
-    assert "Google Gemini API quota exceeded" in output.metadata["error"]
+    assert "Google Gemini API connection reset" in output.metadata["error"]
 
 
 @pytest.mark.asyncio

@@ -104,6 +104,9 @@ class ChangeFormerResult:
     embed_dim: int                # model embed_dim (default 256)
     inference_duration_ms: float  # wall-clock time for the subprocess call
     confidence: None = None       # explicitly None — uncalibrated
+    prob_map_path: Optional[Path] = None   # continuous change probability map PNG (0..255)
+    mean_change_prob: Optional[float] = None
+    max_change_prob: Optional[float] = None
 
 
 # ── Inline inference script ───────────────────────────────────────────────────
@@ -196,12 +199,18 @@ def main():
     t0 = time.perf_counter()
     with torch.no_grad():
         pred_logits = net_G(t_A, t_B)[-1]          # shape: [1, 2, H, W]
+        probs = torch.softmax(pred_logits, dim=1)[:, 1, :, :]  # shape: [1, H, W] values: 0..1
         pred = torch.argmax(pred_logits, dim=1)      # shape: [1, H, W]  values: 0 or 1
         pred_vis = (pred * 255).squeeze(0)           # shape: [H, W]     values: 0 or 255
+        prob_vis = (probs.squeeze(0) * 255.0).clamp(0, 255)
     inference_ms = (time.perf_counter() - t0) * 1000.0
 
-    # ── Save mask ────────────────────────────────────────────────────────────
+    # ── Save mask & probability map ──────────────────────────────────────────
     mask_np = pred_vis.cpu().numpy().astype("uint8")
+    prob_np = prob_vis.cpu().numpy().astype("uint8")
+    prob_float = probs.squeeze(0).cpu().numpy()
+    mean_change_prob = float(prob_float.mean())
+    max_change_prob = float(prob_float.max())
     total_pixels = mask_np.size
     changed_pixels = int((mask_np == 255).sum())
     changed_pct = changed_pixels / total_pixels * 100.0
@@ -210,12 +219,21 @@ def main():
     mask_img = Image.fromarray(mask_np, mode="L")
     mask_img.save(args.output_mask, format="PNG")
 
+    mask_p = Path(args.output_mask)
+    prob_stem = mask_p.stem.replace("change_mask", "change_prob") if "change_mask" in mask_p.stem else f"{mask_p.stem}_prob"
+    prob_path = str(mask_p.parent / f"{prob_stem}{mask_p.suffix}")
+    prob_img = Image.fromarray(prob_np, mode="L")
+    prob_img.save(prob_path, format="PNG")
+
     result = {
         "ok": True,
         "changed_pixels": changed_pixels,
         "total_pixels": total_pixels,
         "changed_pct": round(changed_pct, 4),
         "mask_path": args.output_mask,
+        "prob_map_path": prob_path,
+        "mean_change_prob": round(mean_change_prob, 4),
+        "max_change_prob": round(max_change_prob, 4),
         "img_size": args.img_size,
         "embed_dim": args.embed_dim,
         "orig_w": orig_w,
@@ -641,6 +659,8 @@ class ChangeFormerAdapter:
             raise ChangeFormerInferenceError(f"Inference script returned unexpected result: {data}")
 
         s = self._settings
+        prob_map_raw = data.get("prob_map_path")
+        prob_map_path = Path(prob_map_raw) if prob_map_raw else None
         return ChangeFormerResult(
             mask_path=mask_win_path,
             changed_pixels=int(data["changed_pixels"]),
@@ -657,4 +677,7 @@ class ChangeFormerAdapter:
             embed_dim=int(data.get("embed_dim", s.changeformer_embed_dim)),
             inference_duration_ms=float(data.get("inference_ms", wall_ms)),
             confidence=None,
+            prob_map_path=prob_map_path,
+            mean_change_prob=float(data["mean_change_prob"]) if data.get("mean_change_prob") is not None else None,
+            max_change_prob=float(data["max_change_prob"]) if data.get("max_change_prob") is not None else None,
         )

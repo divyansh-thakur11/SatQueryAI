@@ -1,0 +1,59 @@
+{
+  "upload_metadata": {
+    "image_id": "ecdb1df7463f40b5",
+    "filename": "ecdb1df7463f40b5.png",
+    "original_filename": "sentinel2_optical_river.png",
+    "url": "/api/images/ecdb1df7463f40b5",
+    "size_bytes": 6535,
+    "content_type": "image/png",
+    "width": 64,
+    "height": 64,
+    "band_count": 3,
+    "dtype": "uint8",
+    "driver": "PNG",
+    "crs": null,
+    "transform": null,
+    "bounds": null,
+    "nodata": null,
+    "has_nodata_pixels": false,
+    "nodata_pixel_count": 0,
+    "nodata_pct": 0.0,
+    "inferred_modality": "optical",
+    "modality_confidence": "high",
+    "requires_modality_confirmation": false,
+    "acquisition_timestamp": null,
+    "warnings": [
+      "Image (.png) missing CRS (expected for generic formats)."
+    ]
+  },
+  "specialist_optical_evidence": {
+    "asset_id": "ecdb1df7463f40b5",
+    "filename": "sentinel2_optical_river.png",
+    "modality": "OPTICAL",
+    "dimensions": "64x64",
+    "bands": 3,
+    "crs": "Uncalibrated",
+    "format": "PNG",
+    "radiometric_statistics": {
+      "mean_reflectance_rgb": [
+        0.2852,
+        0.3369,
+        0.3551
+      ],
+      "std_reflectance_rgb": [
+        0.1048,
+        0.0672,
+        0.0489
+      ],
+      "mean_ngrdi": 0.106,
+      "vegetation_cover_pct": 29.79,
+      "low_reflectance_water_shadow_pct": 18.04,
+      "high_albedo_surface_pct": 0.0
+    },
+    "observable_characteristics": [
+      "Optical spectral reflectance",
+      "Color/texture boundaries (land-cover, vegetation, open water)",
+      "Visible light ground feature patterns"
+    ]
+  }
+}

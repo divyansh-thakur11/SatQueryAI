@@ -90,6 +90,10 @@ class ExecutionTrace:
     candidates_considered: List[str] = field(default_factory=list)
     required_modalities: List[str] = field(default_factory=list)
     provided_modalities: List[str] = field(default_factory=list)
+    permitted_parameters: Dict[str, Any] = field(default_factory=dict)
+    confidence_available: bool = False
+    evidence_references: List[str] = field(default_factory=list)
+    fallback_decisions: List[str] = field(default_factory=list)
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -105,4 +109,8 @@ class ExecutionTrace:
             "candidates_considered": self.candidates_considered,
             "required_modalities": self.required_modalities,
             "provided_modalities": self.provided_modalities,
+            "permitted_parameters": self.permitted_parameters,
+            "confidence_available": self.confidence_available,
+            "evidence_references": self.evidence_references,
+            "fallback_decisions": self.fallback_decisions,
         }

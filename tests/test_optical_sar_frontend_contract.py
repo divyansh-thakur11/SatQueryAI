@@ -41,7 +41,16 @@ from models.assets import Modality
 
 
 @pytest.fixture
-def client() -> TestClient:
+def client(monkeypatch) -> TestClient:
+    from services.vision import MockProvider, VisionService
+    import api.query as query_mod
+    mock_vs = VisionService(provider=MockProvider())
+    gemini_spec = query_mod._registry_singleton.get("gemini_vlm")
+    if gemini_spec is not None:
+        monkeypatch.setattr(gemini_spec, "_vision_service", mock_vs)
+    osar_spec = query_mod._registry_singleton.get("optical_sar_specialist")
+    if osar_spec is not None:
+        monkeypatch.setattr(osar_spec, "_vision_service", mock_vs)
     return TestClient(app)
 
 

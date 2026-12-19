@@ -1,0 +1,800 @@
+{
+  "audit_metadata": {
+    "project_name": "SatQuery AI",
+    "repository_path": "c:\\Users\\mishr\\.vscode\\SatQueryAI",
+    "problem_statement_id": "26167",
+    "problem_statement_title": "Interactive Multimodal Remote-Sensing Vision-Language Assistant with Agentic Model/Tool Orchestration",
+    "audit_date": "2026-11-17",
+    "audit_mode": "READ_ONLY_EVIDENCE_BASED",
+    "source_code_modified": false
+  },
+  "executive_summary": {
+    "overall_implementation_status": "PARTIALLY IMPLEMENTED",
+    "estimated_category_coverage_pct": 41.7,
+    "estimated_subrequirement_coverage_pct": 48.6,
+    "category_counts_12_total": {
+      "total_categories": 12,
+      "FULLY_IMPLEMENTED": 2,
+      "PARTIALLY_IMPLEMENTED": 6,
+      "UI_ONLY_OR_MOCK": 1,
+      "NOT_IMPLEMENTED": 2,
+      "BLOCKED_OR_UNVERIFIED": 1
+    },
+    "granular_subrequirement_counts_36_total": {
+      "total_subrequirements": 36,
+      "FULLY_IMPLEMENTED": 11,
+      "PARTIALLY_IMPLEMENTED": 13,
+      "UI_ONLY_OR_MOCK": 4,
+      "NOT_IMPLEMENTED": 5,
+      "BLOCKED_OR_UNVERIFIED": 3
+    },
+    "key_findings": [
+      "Only 1 neural network checkpoint exists on disk across the entire repository: models/checkpoints/satquery_rs_resnet18_eurosat.pt (44,807,307 bytes, ResNet18 10-class EuroSAT patch classifier).",
+      "No remote-sensing-adapted Vision-Language Model (VLM) is integrated. SingleImageVQAAdapter raises NotImplementedError at line 65, and all natural-language visual reasoning is delegated to the generic cloud Google Gemini API (gemini-3.6-flash).",
+      "Bi-temporal ChangeFormerV6 (changeformer_v6) is blocked at runtime because it shells out to WSL distro 'Ubuntu' (/home/arushi/projects/ChangeFormer/.venv/bin/python), which does not exist on this host (WSL_E_DISTRO_NOT_FOUND).",
+      "Bi-temporal ChangeVQA is broken at runtime because models/checkpoints/cdvqa_resnet18_best.pt does not exist on disk.",
+      "OpticalSARSpecialist is a prompt wrapper that constructs static metadata dictionaries and sends 8-bit JPEG conversions of both images to Google Gemini without SAR signal processing or multimodal neural fusion.",
+      "Visual Grounding has no registered specialist model and always returns empty bounding_boxes=[].",
+      "AgentController and TaskPlanner are deterministic regex and hardcoded if/elif routers, not dynamic or LLM-driven agents, and suffer from keyword collisions (VQA queries mentioning 'water body', 'river', or 'highway' misroute to LAND_COVER_CLASSIFICATION).",
+      "ExecutionTrace telemetry and downloadable PDF/JSON audit reports (ReportService) are genuinely implemented and verified."
+    ]
+  },
+  "phase_1_execution_flow": [
+    {
+      "stage": "User Input & Upload",
+      "source_files": [
+        "frontend/src/components/workspace/ImageSourcePanel.jsx",
+        "frontend/src/api/client.js",
+        "backend/api/upload.py",
+        "backend/api/demo.py"
+      ],
+      "classes_and_functions": [
+        "uploadImage()",
+        "loadDemoImage()",
+        "upload_image()",
+        "get_demo_single()",
+        "get_demo_before()",
+        "get_demo_after()"
+      ],
+      "api_endpoints": [
+        "POST /api/upload",
+        "GET /api/images/{image_id}",
+        "GET /api/demo/sample/single",
+        "GET /api/demo/sample/before",
+        "GET /api/demo/sample/after"
+      ],
+      "genuinely_functional": true,
+      "notes": "File upload works; however, all three /api/demo/sample/* endpoints copy the same 2,336-byte synthetic geometric graphic (test_satellite.jpg), and UploadResponse does not return raster metadata."
+    },
+    {
+      "stage": "Image Validation",
+      "source_files": [
+        "backend/api/query.py",
+        "backend/services/input_validator.py",
+        "backend/services/geospatial_raster.py"
+      ],
+      "classes_and_functions": [
+        "_build_input_bundle()",
+        "InputValidator.validate()",
+        "SingleRasterValidator.validate()",
+        "TemporalCompatibilityValidator.validate()",
+        "OpticalSARCompatibilityValidator.validate()"
+      ],
+      "api_endpoints": [
+        "POST /api/query"
+      ],
+      "genuinely_functional": true,
+      "notes": "Runs in backend at query time using rasterio; inspects dimensions, bands, dtype, CRS, affine transform, bounds, and nodata. ReprojectionPolicy.align_rasters() is defined but never called."
+    },
+    {
+      "stage": "Query Understanding & Task Selection",
+      "source_files": [
+        "backend/services/query_router.py"
+      ],
+      "classes_and_functions": [
+        "classify_query()",
+        "QueryRouter.route()",
+        "TaskPlanner.plan_task()"
+      ],
+      "api_endpoints": [
+        "POST /api/query"
+      ],
+      "genuinely_functional": true,
+      "notes": "Deterministic regex keyword matching only. Classification keywords precede VQA object keywords in _PATTERNS, causing VQA queries with land-cover nouns to misroute to LAND_COVER_CLASSIFICATION."
+    },
+    {
+      "stage": "Model/Tool Selection",
+      "source_files": [
+        "backend/services/specialist_registry.py",
+        "backend/services/agent_controller.py"
+      ],
+      "classes_and_functions": [
+        "SpecialistRegistry.register()",
+        "SpecialistRegistry.find_specialists()",
+        "AgentController.process_query()"
+      ],
+      "api_endpoints": [
+        "POST /api/query"
+      ],
+      "genuinely_functional": true,
+      "notes": "Uses hardcoded if/elif rules in AgentController (lines 239-350) ahead of SpecialistRegistry.find_specialists()."
+    },
+    {
+      "stage": "Model Execution",
+      "source_files": [
+        "backend/services/landcover_specialist.py",
+        "backend/services/gemini_specialist.py",
+        "backend/services/single_image_vqa_specialist.py",
+        "backend/services/change_detection_specialist.py",
+        "backend/services/change_vqa_specialist.py",
+        "backend/services/optical_sar_specialist.py",
+        "backend/services/vision.py"
+      ],
+      "classes_and_functions": [
+        "Specialist.execute()",
+        "VisionService.answer_query()",
+        "ChangeFormerAdapter.run_inference()",
+        "ChangeVQAAdapter.analyze()",
+        "SingleImageVQAAdapter.analyze()"
+      ],
+      "api_endpoints": [
+        "POST /api/query"
+      ],
+      "genuinely_functional": false,
+      "notes": "Only LandCoverSpecialist (local PyTorch ResNet18) and GeminiSpecialist (cloud Gemini API) execute. SingleImageVQASpecialist is a stub, ChangeFormerV6 fails (missing WSL Ubuntu), ChangeVQA fails (missing cdvqa_resnet18_best.pt), and OpticalSARSpecialist wraps Gemini."
+    },
+    {
+      "stage": "Output Integration & Evidence Generation",
+      "source_files": [
+        "backend/services/result_fusion.py",
+        "backend/models/execution.py"
+      ],
+      "classes_and_functions": [
+        "ResultFusion.fuse()",
+        "ResultFusion._fuse_bitemporal_pipeline()",
+        "ResultFusion._fuse_general_multi_specialist()",
+        "ExecutionTrace.to_dict()"
+      ],
+      "api_endpoints": [
+        "POST /api/query"
+      ],
+      "genuinely_functional": true,
+      "notes": "Deterministically merges specialist outputs, resolves bi-temporal specialist conflicts, and builds structured spatial_evidence, visual_evidence, and execution_trace payloads."
+    },
+    {
+      "stage": "Report Generation",
+      "source_files": [
+        "backend/api/report.py",
+        "backend/services/report_service.py",
+        "backend/api/action_report.py",
+        "backend/services/actionability_service.py"
+      ],
+      "classes_and_functions": [
+        "generate_report()",
+        "ReportService.build_audit_data()",
+        "ReportService.generate_json_report()",
+        "ReportService.generate_pdf_report()"
+      ],
+      "api_endpoints": [
+        "POST /api/report?format=json",
+        "POST /api/report?format=pdf",
+        "POST /api/action/extract",
+        "POST /api/action/generate-draft"
+      ],
+      "genuinely_functional": true,
+      "notes": "Generates valid JSON and ReportLab PDF reports directly from QueryResponse and ExecutionTrace payloads without fabricating values."
+    }
+  ],
+  "requirement_compliance_matrix": [
+    {
+      "id": "A.1",
+      "official_requirement": "Input Validation: Validate number of uploaded images",
+      "implementation_status": "FULLY IMPLEMENTED",
+      "frontend_status": "FULLY IMPLEMENTED",
+      "backend_status": "FULLY IMPLEMENTED",
+      "evidence_file_references": [
+        "backend/services/input_validator.py:55-74",
+        "frontend/src/components/workspace/AIQueryPanel.jsx:87-113",
+        "tests/test_phase2a.py"
+      ],
+      "gap": "Validation runs at POST /api/query rather than POST /api/upload."
+    },
+    {
+      "id": "A.2",
+      "official_requirement": "Input Validation: Identify image modality (Optical, Multispectral, SAR, Optical-SAR, Bi-temporal)",
+      "implementation_status": "PARTIALLY IMPLEMENTED",
+      "frontend_status": "UI ONLY / MOCK",
+      "backend_status": "PARTIALLY IMPLEMENTED",
+      "evidence_file_references": [
+        "backend/models/assets.py:16-26",
+        "backend/api/query.py:101-106,176-186",
+        "backend/services/optical_sar_specialist.py:78-115",
+        "frontend/src/components/workspace/ImageSourcePanel.jsx:78-96,209-210"
+      ],
+      "gap": "Modality is not inferred from raster bands/tags; query.py defaults to Modality.OPTICAL unless passed in asset_metadata or matched via filename substrings ('sar', 'risat', 'sentinel1', 's1')."
+    },
+    {
+      "id": "A.3",
+      "official_requirement": "Input Validation: Validate image formats (GeoTIFF, TIFF, approved benchmark formats)",
+      "implementation_status": "FULLY IMPLEMENTED",
+      "frontend_status": "FULLY IMPLEMENTED",
+      "backend_status": "FULLY IMPLEMENTED",
+      "evidence_file_references": [
+        "backend/services/geospatial_raster.py:19,57-60",
+        "backend/services/image_processor.py:19-21",
+        "backend/api/upload.py:50-56",
+        "tests/test_geospatial_input.py"
+      ],
+      "gap": "upload.py allows .webp/.bmp/.gif while SingleRasterValidator.SUPPORTED_EXTENSIONS only allows .tif/.tiff/.png/.jpg/.jpeg."
+    },
+    {
+      "id": "A.4",
+      "official_requirement": "Input Validation: Inspect image metadata (Dimensions, Bands, Dtype, CRS, Transform, Acquisition metadata, NoData)",
+      "implementation_status": "PARTIALLY IMPLEMENTED",
+      "frontend_status": "UI ONLY / MOCK",
+      "backend_status": "FULLY IMPLEMENTED",
+      "evidence_file_references": [
+        "backend/services/geospatial_raster.py:22-38,85-133",
+        "backend/api/query.py:98-146",
+        "frontend/src/components/workspace/ImageSourcePanel.jsx:206-211"
+      ],
+      "gap": "SingleRasterValidator extracts all metadata via rasterio at query time, but UploadResponse does not return it, InputAsset.bands uses PIL (1 or 3), and GeoTIFF timestamp tags are not parsed into InputAsset.acquisition_timestamp."
+    },
+    {
+      "id": "A.5",
+      "official_requirement": "Input Validation: Detect incompatible image inputs",
+      "implementation_status": "FULLY IMPLEMENTED",
+      "frontend_status": "PARTIALLY IMPLEMENTED",
+      "backend_status": "FULLY IMPLEMENTED",
+      "evidence_file_references": [
+        "backend/services/input_validator.py:48-165",
+        "backend/services/landcover_specialist.py:259-289",
+        "scratch/audit_out/W5c_invalid_xmodal_same.json"
+      ],
+      "gap": "Validation failures in /api/query return HTTP 200 with query_type='error' inside the normal result card instead of an HTTP 4xx error."
+    },
+    {
+      "id": "A.6",
+      "official_requirement": "Input Validation: Validate whether paired images are compatible",
+      "implementation_status": "FULLY IMPLEMENTED",
+      "frontend_status": "PARTIALLY IMPLEMENTED",
+      "backend_status": "FULLY IMPLEMENTED",
+      "evidence_file_references": [
+        "backend/services/geospatial_raster.py:141-213",
+        "backend/services/input_validator.py:112-158",
+        "tests/test_geospatial_input.py"
+      ],
+      "gap": "Compatibility validation is performed in the backend at query time; frontend only checks that both slots are populated."
+    },
+    {
+      "id": "A.7",
+      "official_requirement": "Input Validation: Check coregistration requirements for optical-SAR and bi-temporal images",
+      "implementation_status": "PARTIALLY IMPLEMENTED",
+      "frontend_status": "NOT IMPLEMENTED",
+      "backend_status": "PARTIALLY IMPLEMENTED",
+      "evidence_file_references": [
+        "backend/services/geospatial_raster.py:141-254"
+      ],
+      "gap": "Metadata-level CRS, resolution, dimension, and bounding-box overlap are checked, but ReprojectionPolicy.align_rasters() (lines 215-254) is dead code and never invoked."
+    },
+    {
+      "id": "A.8",
+      "official_requirement": "Input Validation: Return meaningful validation errors",
+      "implementation_status": "FULLY IMPLEMENTED",
+      "frontend_status": "PARTIALLY IMPLEMENTED",
+      "backend_status": "FULLY IMPLEMENTED",
+      "evidence_file_references": [
+        "backend/services/input_validator.py:28-43",
+        "backend/services/agent_controller.py:125-161",
+        "frontend/src/components/workspace/AIQueryPanel.jsx:297-305,779-797"
+      ],
+      "gap": "Frontend trace viewer renders step.outputs_summary but omits step.warnings and step.errors arrays."
+    },
+    {
+      "id": "B",
+      "official_requirement": "Remote-Sensing Vision-Language Component (Genuinely RS-adapted VLM)",
+      "implementation_status": "NOT IMPLEMENTED",
+      "frontend_status": "UI ONLY / MOCK",
+      "backend_status": "NOT IMPLEMENTED",
+      "evidence_file_references": [
+        "backend/services/vision.py:107-320",
+        "backend/services/single_image_vqa_adapter.py:10-65",
+        "models/checkpoints/satquery_rs_resnet18_eurosat.pt"
+      ],
+      "gap": "Critical P0 gap: No RS-adapted VLM exists in the project. The only checkpoint on disk is a 10-class ResNet18 image classifier. All VLM tasks call generic Google Gemini API."
+    },
+    {
+      "id": "C",
+      "official_requirement": "Specialist Model and Tool Registry (VQA, Captioning, Grounding, Change, Optical-SAR)",
+      "implementation_status": "PARTIALLY IMPLEMENTED",
+      "frontend_status": "FULLY IMPLEMENTED",
+      "backend_status": "PARTIALLY IMPLEMENTED",
+      "evidence_file_references": [
+        "backend/services/specialist_registry.py:19-71",
+        "backend/services/specialist_base.py",
+        "backend/api/query.py:35-73"
+      ],
+      "gap": "Registry abstraction is complete and registers 6 specialists, but only LandCoverSpecialist has a working local RS checkpoint; SingleImageVQA is a stub; Grounding has 0 registered specialists; ChangeFormerV6 and ChangeVQA fail at runtime; OpticalSARSpecialist wraps Gemini."
+    },
+    {
+      "id": "D",
+      "official_requirement": "Single-Image VQA Workflow",
+      "implementation_status": "PARTIALLY IMPLEMENTED",
+      "frontend_status": "PARTIALLY IMPLEMENTED",
+      "backend_status": "PARTIALLY IMPLEMENTED",
+      "evidence_file_references": [
+        "backend/services/agent_controller.py:296-311",
+        "backend/services/single_image_vqa_specialist.py",
+        "backend/services/gemini_specialist.py",
+        "scratch/audit_out/W1_vqa.json",
+        "scratch/audit_out/W5a_route_count.json"
+      ],
+      "gap": "Delegates VQA to generic Google Gemini instead of an RS-adapted VLM; TaskPlanner misroutes VQA queries containing land-cover words to LAND_COVER_CLASSIFICATION; confidence is null and spatial/visual evidence is unavailable."
+    },
+    {
+      "id": "E",
+      "official_requirement": "Additional Single-Image Task (Captioning / Grounding / Land-Cover Classification)",
+      "implementation_status": "PARTIALLY IMPLEMENTED",
+      "frontend_status": "PARTIALLY IMPLEMENTED",
+      "backend_status": "PARTIALLY IMPLEMENTED",
+      "evidence_file_references": [
+        "backend/services/landcover_specialist.py:238-412",
+        "backend/services/gemini_specialist.py:39-130",
+        "backend/services/agent_controller.py:263-293",
+        "scratch/audit_out/W2c_landcover.json",
+        "scratch/audit_out/W2b_grounding.json"
+      ],
+      "gap": "Land-Cover Classification is genuinely functional via EuroSAT ResNet18; Captioning relies on generic Gemini; Visual Grounding is NOT IMPLEMENTED and returns no bounding boxes."
+    },
+    {
+      "id": "F",
+      "official_requirement": "Multitemporal Change Understanding",
+      "implementation_status": "BLOCKED / UNVERIFIED",
+      "frontend_status": "FULLY IMPLEMENTED",
+      "backend_status": "BLOCKED / UNVERIFIED",
+      "evidence_file_references": [
+        "backend/services/change_detection_specialist.py:46-386",
+        "backend/services/changeformer_adapter.py:115-660",
+        "backend/services/change_vqa_specialist.py:10-126",
+        "backend/services/result_fusion.py:194-555",
+        "scratch/audit_out/W3_change.json",
+        "scratch/audit_out/W3b_changemap.json"
+      ],
+      "gap": "Adapter code, region extraction, fusion, and UI viewer modes are implemented, but runtime execution is blocked because WSL Ubuntu + ChangeFormer checkpoint and models/checkpoints/cdvqa_resnet18_best.pt are missing on this host."
+    },
+    {
+      "id": "G",
+      "official_requirement": "Optical-SAR Paired Image Analysis",
+      "implementation_status": "UI ONLY / MOCK",
+      "frontend_status": "FULLY IMPLEMENTED",
+      "backend_status": "UI ONLY / MOCK",
+      "evidence_file_references": [
+        "backend/services/optical_sar_specialist.py:25-306",
+        "frontend/src/components/workspace/ImageSourcePanel.jsx:68-97,303-364",
+        "scratch/audit_out/W4_optsar.json"
+      ],
+      "gap": "No Optical-SAR fusion model or SAR signal processing exists; OpticalSARSpecialist formats static metadata dicts and sends both images as 8-bit JPEGs in a text prompt to generic Google Gemini."
+    },
+    {
+      "id": "H",
+      "official_requirement": "Agentic Controller and Model/Tool Orchestration",
+      "implementation_status": "PARTIALLY IMPLEMENTED",
+      "frontend_status": "FULLY IMPLEMENTED",
+      "backend_status": "PARTIALLY IMPLEMENTED",
+      "evidence_file_references": [
+        "backend/services/agent_controller.py:79-563",
+        "backend/services/query_router.py:31-280",
+        "backend/models/execution.py:47-108"
+      ],
+      "gap": "Controller is a static regex + hardcoded if/elif pipeline rather than a dynamic agent; permitted task parameters are not configured or traced; ChangeDetectionSpecialist unavailability is misrecorded as step status 'completed'."
+    },
+    {
+      "id": "I",
+      "official_requirement": "Output Integration and Evidence",
+      "implementation_status": "PARTIALLY IMPLEMENTED",
+      "frontend_status": "FULLY IMPLEMENTED",
+      "backend_status": "PARTIALLY IMPLEMENTED",
+      "evidence_file_references": [
+        "backend/services/result_fusion.py:64-676",
+        "frontend/src/components/workspace/SatelliteViewer.jsx:67-103,305-520",
+        "frontend/src/components/workspace/AIQueryPanel.jsx:340-755"
+      ],
+      "gap": "ResultFusion and UI components support probabilities, masks, and regions, but VQA/Captioning/Grounding/Optical-SAR produce no spatial outputs, ChangeFormer masks are blocked at runtime, and confidence is always null."
+    },
+    {
+      "id": "J",
+      "official_requirement": "Execution Summary and Auditability",
+      "implementation_status": "FULLY IMPLEMENTED",
+      "frontend_status": "FULLY IMPLEMENTED",
+      "backend_status": "FULLY IMPLEMENTED",
+      "evidence_file_references": [
+        "backend/models/execution.py:47-108",
+        "backend/services/agent_controller.py:525-563",
+        "frontend/src/components/workspace/AIQueryPanel.jsx:758-801"
+      ],
+      "gap": "Minor defects: permitted hyperparameters are not listed in a dedicated trace field, and ChangeDetectionSpecialist._unavailable_output() is recorded as step status 'completed'."
+    },
+    {
+      "id": "K",
+      "official_requirement": "Interactive GUI / Web Application",
+      "implementation_status": "PARTIALLY IMPLEMENTED",
+      "frontend_status": "FULLY IMPLEMENTED",
+      "backend_status": "PARTIALLY IMPLEMENTED",
+      "evidence_file_references": [
+        "frontend/src/components/satquery/AnalysisWorkspace.jsx",
+        "frontend/src/components/workspace/ImageSourcePanel.jsx",
+        "frontend/src/components/workspace/SatelliteViewer.jsx",
+        "frontend/src/components/workspace/AIQueryPanel.jsx",
+        "frontend/src/pages/Datasets.jsx",
+        "frontend/src/pages/History.jsx"
+      ],
+      "gap": "AnalysisWorkspace is genuinely connected to backend APIs, but Datasets.jsx and History.jsx are 100% static mockups, and single-image upload metadata hardcodes RGB/OPTICAL."
+    },
+    {
+      "id": "L",
+      "official_requirement": "Downloadable Reports (PDF and JSON)",
+      "implementation_status": "FULLY IMPLEMENTED",
+      "frontend_status": "FULLY IMPLEMENTED",
+      "backend_status": "FULLY IMPLEMENTED",
+      "evidence_file_references": [
+        "backend/api/report.py:22-83",
+        "backend/services/report_service.py:74-685",
+        "frontend/src/components/workspace/AIQueryPanel.jsx:149-191,824-846",
+        "tests/test_report_service.py",
+        "scratch/audit_out/report_W1_vqa.json",
+        "scratch/audit_out/report_W1_vqa.pdf"
+      ],
+      "gap": "None. Both JSON and PDF reports generate valid downloadable files from live responses without fabricating data."
+    }
+  ],
+  "mandatory_workflows_results": [
+    {
+      "workflow_id": 1,
+      "workflow_name": "Single-Image VQA",
+      "frontend_test": "Verified wiring in ImageSourcePanel.jsx + AIQueryPanel.jsx -> POST /api/query",
+      "backend_test": "Executed W1_vqa ('Is there a water body visible in this image?'), W5a_route_count ('How many roads are visible?'), and W5b_route_highway_vqa ('Is there a highway next to the river?') on test_satellite.jpg",
+      "actual_model_execution": "W1_vqa and W5b_route_highway_vqa misrouted to LAND_COVER_CLASSIFICATION (ran landcover_specialist ResNet18 + gemini_vlm). W5a_route_count routed to VQA -> gemini_vlm (failed with 503 UNAVAILABLE from Google API). Local SingleImageVQA was not selected and has no implementation.",
+      "evidence": [
+        "scratch/audit_out/W1_vqa.json",
+        "scratch/audit_out/W5a_route_count.json",
+        "scratch/audit_out/W5b_route_highway_vqa.json",
+        "backend/services/query_router.py:49-85",
+        "backend/services/single_image_vqa_adapter.py:65"
+      ],
+      "final_status": "PARTIALLY IMPLEMENTED"
+    },
+    {
+      "workflow_id": 2,
+      "workflow_name": "Additional Single-Image Task",
+      "frontend_test": "Verified probability bars and scene description display in AIQueryPanel.jsx and SatelliteViewer.jsx",
+      "backend_test": "Executed W2a_caption ('Describe this scene.'), W2b_grounding ('Where is the largest building? Give the bounding box.'), and W2c_landcover ('What is the dominant land cover in this scene?')",
+      "actual_model_execution": "W2c_landcover executed authentic local PyTorch inference via LandCoverSpecialist (satquery_rs_resnet18_eurosat.pt, 328 ms, River: 15.61%). W2a_caption routed to generic gemini_vlm. W2b_grounding had no registered grounding specialist and fell back to gemini_vlm (which hardcodes bounding_boxes=[]).",
+      "evidence": [
+        "scratch/audit_out/W2c_landcover.json",
+        "scratch/audit_out/W2a_caption.json",
+        "scratch/audit_out/W2b_grounding.json",
+        "backend/services/landcover_specialist.py:238-412",
+        "backend/services/agent_controller.py:284-293"
+      ],
+      "final_status": "PARTIALLY IMPLEMENTED"
+    },
+    {
+      "workflow_id": 3,
+      "workflow_name": "Multitemporal Change Understanding",
+      "frontend_test": "Verified bi-temporal upload slots and Side-by-Side / Mask Overlay / Mask Only / Evidence View modes in SatelliteViewer.jsx",
+      "backend_test": "Executed W3_change ('What changed between these two images?') and W3b_changemap ('Show the change map of changed areas.') on levir_t1_before.png and levir_t2_after.png",
+      "actual_model_execution": "0 models executed successfully. changeformer_v6 failed with RUNTIME_UNAVAILABLE (WSL distro Ubuntu not installed; /home/arushi/projects/ChangeFormer missing). ChangeVQA failed with ModelNotConfiguredError (models/checkpoints/cdvqa_resnet18_best.pt missing).",
+      "evidence": [
+        "scratch/audit_out/W3_change.json",
+        "scratch/audit_out/W3b_changemap.json",
+        "backend/services/changeformer_adapter.py:470-508",
+        "cdvqa/inference.py:16-17"
+      ],
+      "final_status": "BLOCKED / UNVERIFIED"
+    },
+    {
+      "workflow_id": 4,
+      "workflow_name": "Optical-SAR Paired-Image Analysis",
+      "frontend_test": "Verified OPTICAL + SAR cross-modal upload tab and dual-column evidence card in ImageSourcePanel.jsx and AIQueryPanel.jsx",
+      "backend_test": "Executed W4_optsar on sentinel2_optical_river.png (optical) and sentinel1_sar_river.png (sar)",
+      "actual_model_execution": "optical_sar_specialist constructed static metadata dictionaries and called GeminiProvider.analyze_multiple() with both images converted to 8-bit JPEG (received 503 UNAVAILABLE from Gemini API). No dedicated Optical-SAR model or SAR preprocessing exists.",
+      "evidence": [
+        "scratch/audit_out/W4_optsar.json",
+        "backend/services/optical_sar_specialist.py:117-272"
+      ],
+      "final_status": "UI ONLY / MOCK"
+    },
+    {
+      "workflow_id": 5,
+      "workflow_name": "Agentic Model/Tool Orchestration",
+      "frontend_test": "Verified collapsible EXECUTION TRACE (ISRO AUDIT) timeline in AIQueryPanel.jsx",
+      "backend_test": "Executed 11 query and input-bundle combinations (W1_vqa through W5d_sar_single)",
+      "actual_model_execution": "Deterministic regex TaskPlanner + hardcoded if/elif AgentController executed on all 11 cases. Verified multi-specialist chaining, cross-modal validation rejection (W5c_invalid_xmodal_same), keyword collisions (W1_vqa, W5b), single-image SAR modality mismatch (W5d_sar_single), and false 'completed' step status when ChangeFormer is unavailable (W3b_changemap).",
+      "evidence": [
+        "scratch/audit_out/summary.json",
+        "backend/services/agent_controller.py:231-482",
+        "backend/services/query_router.py:31-280"
+      ],
+      "final_status": "PARTIALLY IMPLEMENTED"
+    }
+  ],
+  "model_and_tool_registry_audit": [
+    {
+      "name": "gemini_vlm",
+      "class_name": "GeminiSpecialist",
+      "file": "backend/services/gemini_specialist.py",
+      "tasks": [
+        "VQA",
+        "CAPTIONING",
+        "GENERAL_ANALYSIS",
+        "LAND_COVER_CLASSIFICATION",
+        "GROUNDING (fallback)"
+      ],
+      "remote_sensing_adaptation_status": "NOT_ADAPTED (Generic Google Gemini API with system prompt)",
+      "checkpoint_status": "CLOUD_API_ONLY (No local checkpoint; uses GEMINI_API_KEY)",
+      "registry_integration": "REGISTERED",
+      "actual_execution_status": "FUNCTIONAL_CLOUD_API (Subject to HTTP 503/429 failures; succeeded in W1_vqa, failed with 503 in W2a/W2b/W4/W5a)",
+      "missing_functionality": "Not an RS-adapted VLM; strips multispectral bands and >8-bit depth via JPEG conversion; produces no bounding boxes, masks, or confidence."
+    },
+    {
+      "name": "SingleImageVQA",
+      "class_name": "SingleImageVQASpecialist",
+      "file": "backend/services/single_image_vqa_specialist.py",
+      "tasks": [
+        "VQA",
+        "GENERAL_ANALYSIS"
+      ],
+      "remote_sensing_adaptation_status": "NOT_ADAPTED (Stub reports adapted_for_remote_sensing=False)",
+      "checkpoint_status": "MISSING (SINGLE_IMAGE_VQA_CHECKPOINT unset; no file on disk)",
+      "registry_integration": "REGISTERED (Skipped by default in AgentController lines 296-311)",
+      "actual_execution_status": "NON_FUNCTIONAL_STUB (Raises ModelNotConfiguredError / NotImplementedError at single_image_vqa_adapter.py:65)",
+      "missing_functionality": "Complete model architecture, remote-sensing VQA checkpoint weights, and inference implementation."
+    },
+    {
+      "name": "landcover_specialist",
+      "class_name": "LandCoverSpecialist",
+      "file": "backend/services/landcover_specialist.py",
+      "tasks": [
+        "LAND_COVER_CLASSIFICATION"
+      ],
+      "remote_sensing_adaptation_status": "AUTHENTIC_DATA_TRAINED (Fine-tuned on 2,000 EuroSAT Sentinel-2 RGB patches; val_acc=89.60%, macro_f1=0.8967)",
+      "checkpoint_status": "PRESENT_AND_VERIFIED (models/checkpoints/satquery_rs_resnet18_eurosat.pt, 44,807,307 bytes)",
+      "registry_integration": "REGISTERED",
+      "actual_execution_status": "FULLY_FUNCTIONAL (Executed local PyTorch inference in ~328 ms in W1_vqa, W2c_landcover, W5b_route_highway_vqa)",
+      "missing_functionality": "Patch-level 10-class RGB classifier only (64x64 resize); not a VLM; does not support 19-class multi-label BigEarthNet or >3 spectral bands."
+    },
+    {
+      "name": "changeformer_v6",
+      "class_name": "ChangeDetectionSpecialist",
+      "file": "backend/services/change_detection_specialist.py",
+      "tasks": [
+        "CHANGE_DETECTION",
+        "CHANGE_VQA (pipeline stage 1)"
+      ],
+      "remote_sensing_adaptation_status": "AUTHENTIC_ARCHITECTURE_EXTERNAL (Designed for LEVIR-CD pretrained ChangeFormerV6)",
+      "checkpoint_status": "MISSING_ON_HOST (Configured for WSL /home/arushi/projects/ChangeFormer/.../best_ckpt.pt; WSL distro Ubuntu does not exist)",
+      "registry_integration": "REGISTERED",
+      "actual_execution_status": "BLOCKED_RUNTIME_UNAVAILABLE (Fails WSL probe in 86-97 ms)",
+      "missing_functionality": "Local Windows runtime configuration and bundled best_ckpt.pt checkpoint inside the repository."
+    },
+    {
+      "name": "ChangeVQA",
+      "class_name": "ChangeVQASpecialist",
+      "file": "backend/services/change_vqa_specialist.py",
+      "tasks": [
+        "CHANGE_VQA"
+      ],
+      "remote_sensing_adaptation_status": "SYNTHETIC_SURROGATE_ONLY (LightweightCDVQA ResNet18+GRU with 12-token vocabulary; real_dataset_trained=False)",
+      "checkpoint_status": "MISSING_ON_DISK (models/checkpoints/cdvqa_resnet18_best.pt does not exist)",
+      "registry_integration": "REGISTERED",
+      "actual_execution_status": "BROKEN_MISSING_CHECKPOINT (Fails in 6 ms with FileNotFoundError / ModelNotConfiguredError)",
+      "missing_functionality": "Missing cdvqa_resnet18_best.pt checkpoint on disk and training on authentic change-VQA imagery."
+    },
+    {
+      "name": "optical_sar_specialist",
+      "class_name": "OpticalSARSpecialist",
+      "file": "backend/services/optical_sar_specialist.py",
+      "tasks": [
+        "OPTICAL_SAR_ANALYSIS",
+        "GENERAL_ANALYSIS"
+      ],
+      "remote_sensing_adaptation_status": "NOT_ADAPTED_PROMPT_WRAPPER (Wraps GeminiProvider.analyze_multiple with hardcoded metadata strings)",
+      "checkpoint_status": "NONE (Uses cloud Gemini API)",
+      "registry_integration": "REGISTERED",
+      "actual_execution_status": "PROMPT_WRAPPER_ONLY (Failed with Gemini 503 in W4_optsar; no neural model)",
+      "missing_functionality": "Dedicated Optical-SAR feature fusion model and SAR radiometric/backscatter preprocessing."
+    }
+  ],
+  "agentic_controller_audit": {
+    "task_routing_mechanism": "Deterministic regex keyword matching in TaskPlanner.plan_task() and classify_query() (backend/services/query_router.py:31-280).",
+    "model_selection_mechanism": "Hardcoded if/elif branches in AgentController.process_query() (backend/services/agent_controller.py:239-349) with fallback to SpecialistRegistry.find_specialists().",
+    "is_selection_dynamic": false,
+    "permitted_parameter_configuration": "Not configured by controller; hyperparameters are hardcoded inside individual specialist/config classes and omitted from ExecutionTrace.",
+    "output_integration_mechanism": "Sequential context passing (supporting_model_evidence) followed by deterministic ResultFusion.fuse() (backend/services/result_fusion.py).",
+    "execution_trace_generation": "ExecutionTrace and ExecutionStep dataclasses (backend/models/execution.py) populated with wall-clock timing, tool names, status, and summaries without private chain-of-thought.",
+    "verified_defects": [
+      "Keyword collision in _PATTERNS: VQA queries containing 'water body', 'river', 'forest', 'highway', 'urban', or 'crop' match QueryType.CLASSIFICATION before QueryType.OBJECT_QUESTION and misroute to LAND_COVER_CLASSIFICATION.",
+      "Single-image SAR VQA routing bug: AgentController (lines 296-311) routes single-image SAR queries to optical-only gemini_vlm without checking supported_modalities.",
+      "False 'completed' step status: AgentController (lines 414-420) fails to check model_info.get('status') in ('failed', 'unavailable'), marking unavailable ChangeFormerV6 executions as 'completed'."
+    ]
+  },
+  "dataset_and_evaluation_readiness": {
+    "public_benchmarks": {
+      "eurosat": {
+        "status": "READY_FOR_PATCH_CLASSIFICATION",
+        "details": "satquery_rs_resnet18_eurosat.pt present and verified (val_accuracy=0.8960, macro_f1=0.8967 on 500-patch subset). Raw training folder data/raw/eurosat not retained."
+      },
+      "vrsbench": {
+        "status": "PARTIALLY_READY",
+        "details": "Official JSONs and Images_val.zip present in data/benchmarks/vrsbench/. Pilot 200-sample run recorded (VQA exact=35.0%, normalized=51.0%, Captioning unigram recall=37.44%). Official BLEU/CIDEr blocked by missing pycocoevalcap; Grounding mIoU is null (UNSUPPORTED_BOUNDING_BOX)."
+      },
+      "bigearthnet": {
+        "status": "NOT_READY",
+        "details": "Quarantined as PIPELINE_VALIDATION_ONLY (synthetic subset) in eval/run_all_evaluations.py. No 19-class BigEarthNet checkpoint deployed. test_phase5_13b_bigearthnet_txt.py fails collection due to missing pandas."
+      },
+      "levir_cd": {
+        "status": "BLOCKED",
+        "details": "Only 1 sample pair in data/samples/change_detection/; ChangeFormerV6 runtime/checkpoint unavailable on host."
+      },
+      "yuan_cdvqa_and_rsvqa_lr": {
+        "status": "NOT_READY",
+        "details": "Images and manifest (data/raw/cdvqa/manifest.json) not present on disk; cdvqa_resnet18_best.pt checkpoint missing."
+      }
+    },
+    "isro_sac_evaluation_readiness": {
+      "ready": false,
+      "cartosat_2s_compatibility": "PARTIAL (Reads GeoTIFF metadata and first 3 bands, but downscales to 64x64 for ResNet18 or 1024px 8-bit JPEG for Gemini, discarding NIR band and >8-bit dynamic range).",
+      "risat_sar_compatibility": "NOT_IMPLEMENTED (No SAR backscatter calibration, dB conversion, speckle filtering, or SAR-trained model; only checks filename substring 'risat').",
+      "paired_optical_sar_processing": "UI_ONLY_PROMPT_WRAPPER (Sends two 8-bit JPEGs to cloud Gemini API).",
+      "coregistration_and_reprojection": "PARTIAL (Checks CRS and bounds overlap in metadata, but ReprojectionPolicy.align_rasters() is never called in the pipeline)."
+    }
+  },
+  "testing_and_verification": {
+    "pytest_summary": {
+      "python_executable": "C:\\Users\\mishr\\.vscode\\SatQueryAI\\.venv2\\Scripts\\python.exe (Python 3.12.3)",
+      "collection_errors": 1,
+      "collection_error_file": "tests/test_phase5_13b_bigearthnet_txt.py (ModuleNotFoundError: No module named 'pandas')",
+      "collected_tests_run": 332,
+      "passed": 285,
+      "failed": 13,
+      "errors": 18,
+      "skipped": 16,
+      "duration_seconds": 186.38,
+      "primary_failure_causes": [
+        "18 errors + 2 failures: MockProvider in backend/services/vision.py does not implement abstract method generate_text().",
+        "5 failures in test_rs_model_adaptation.py: raw data/raw/eurosat directory not present on disk.",
+        "4 failures in test_optical_sar_specialist.py: MockProvider abstract method error / live Gemini 503 error.",
+        "1 failure in test_phase5_11_yuan_cdvqa.py: data/raw/cdvqa/manifest.json missing.",
+        "1 failure in scripts/test_workflows.py: expects external uvicorn server running on localhost:8000."
+      ]
+    },
+    "frontend_build_check": {
+      "prebuilt_dist_present": true,
+      "live_build_status": "BLOCKED (Node.js / npx not installed on host PATH)"
+    }
+  },
+  "critical_gaps": [
+    {
+      "id": "P0-1",
+      "priority": "P0",
+      "title": "No Remote-Sensing-Adapted Vision-Language Model (VLM)",
+      "files": [
+        "backend/services/single_image_vqa_adapter.py:10-65",
+        "backend/services/vision.py:107-320"
+      ],
+      "description": "SingleImageVQAAdapter is an unimplemented stub (raises NotImplementedError), and all VLM tasks use generic cloud Google Gemini."
+    },
+    {
+      "id": "P0-2",
+      "priority": "P0",
+      "title": "Bi-Temporal Change Detection (ChangeFormerV6) and Change-VQA Are Non-Functional at Runtime",
+      "files": [
+        "backend/config.py:54-64",
+        "backend/services/changeformer_adapter.py:470-508",
+        "backend/services/change_vqa_adapter.py:9",
+        "cdvqa/inference.py:16-17"
+      ],
+      "description": "ChangeFormerV6 points to a non-existent WSL Ubuntu distro/path (/home/arushi/projects/ChangeFormer), and models/checkpoints/cdvqa_resnet18_best.pt is missing from disk."
+    },
+    {
+      "id": "P0-3",
+      "priority": "P0",
+      "title": "Optical-SAR Analysis Is a Prompt Wrapper Around Generic Gemini",
+      "files": [
+        "backend/services/optical_sar_specialist.py:117-306"
+      ],
+      "description": "No SAR backscatter processing or multimodal fusion model exists; sends static metadata strings and two JPEG images to Gemini while claiming AUTHENTIC_DATA_TRAINED provenance."
+    },
+    {
+      "id": "P0-4",
+      "priority": "P0",
+      "title": "Visual Grounding Is Unimplemented (UNSUPPORTED_BOUNDING_BOX)",
+      "files": [
+        "backend/services/agent_controller.py:284-293",
+        "backend/services/gemini_specialist.py:119-121"
+      ],
+      "description": "No grounding specialist is registered; fallback gemini_vlm returns bounding_boxes=[]."
+    },
+    {
+      "id": "P1-1",
+      "priority": "P1",
+      "title": "Regex TaskPlanner Keyword Collisions and Hardcoded AgentController Routing",
+      "files": [
+        "backend/services/query_router.py:49-85",
+        "backend/services/agent_controller.py:239-349"
+      ],
+      "description": "VQA queries containing land-cover words ('water body', 'river', 'highway') misroute to LAND_COVER_CLASSIFICATION, and single-image SAR VQA routes to optical-only gemini_vlm."
+    },
+    {
+      "id": "P1-2",
+      "priority": "P1",
+      "title": "MockProvider Missing Abstract Method generate_text()",
+      "files": [
+        "backend/services/vision.py:74,325-401"
+      ],
+      "description": "Breaks MockProvider instantiation and causes 18 pytest errors."
+    },
+    {
+      "id": "P1-3",
+      "priority": "P1",
+      "title": "ExecutionTrace Marks Unavailable ChangeDetectionSpecialist Step as 'completed'",
+      "files": [
+        "backend/services/agent_controller.py:414-420",
+        "backend/services/change_detection_specialist.py:343-386"
+      ],
+      "description": "AgentController checks execution_status=='failed' but ChangeDetectionSpecialist sets status='unavailable'/'failed' in model_info."
+    },
+    {
+      "id": "P1-4",
+      "priority": "P1",
+      "title": "Demo Endpoints Serve Identical Synthetic Drawing (test_satellite.jpg) for Single, Before, and After",
+      "files": [
+        "backend/api/demo.py:27-32"
+      ],
+      "description": "test_satellite.jpg is a 2,336-byte geometric graphic (blue circle + grey square) reused for both T1 and T2 demo slots."
+    },
+    {
+      "id": "P2-1",
+      "priority": "P2",
+      "title": "Multispectral Band Stripping, Bit-Depth Loss, and Unwired Raster Reprojection",
+      "files": [
+        "backend/services/image_processor.py:50-73",
+        "backend/services/geospatial_raster.py:215-254"
+      ],
+      "description": "prepare_for_inference converts rasters to 8-bit RGB JPEG, and ReprojectionPolicy.align_rasters() is never called."
+    },
+    {
+      "id": "P2-2",
+      "priority": "P2",
+      "title": "Missing Evaluation Dependencies (pandas, pycocoevalcap) and Uncalibrated Confidence",
+      "files": [
+        "tests/test_phase5_13b_bigearthnet_txt.py",
+        "eval/vrsbench_evaluator.py:499-528"
+      ],
+      "description": "pandas and pycocoevalcap are not installed in .venv2; all specialists return confidence=None."
+    },
+    {
+      "id": "P3-1",
+      "priority": "P3",
+      "title": "Static Mockup Pages (Datasets.jsx, History.jsx) and Hardcoded Upload Metadata Card",
+      "files": [
+        "frontend/src/pages/Datasets.jsx",
+        "frontend/src/pages/History.jsx",
+        "frontend/src/components/workspace/ImageSourcePanel.jsx:209-210"
+      ],
+      "description": "Datasets and History pages are static HTML mockups; single-image metadata card hardcodes RGB and OPTICAL."
+    }
+  ],
+  "final_verdict": {
+    "1_how_much_implemented": "PARTIALLY (~41.7% category-weighted: 2/12 fully implemented, 6/12 partially implemented, 1/12 UI/mock, 2/12 not implemented, 1/12 blocked)",
+    "2_all_five_workflows_functional": "NO",
+    "3_rs_adapted_vlm_satisfied": "NO",
+    "4_specialist_registry_functional": "PARTIALLY",
+    "5_agentic_controller_operational": "PARTIALLY",
+    "6_optical_sar_and_multitemporal_supported": "NO",
+    "7_visual_evidence_and_confidence_available": "PARTIALLY",
+    "8_auditable_execution_traces_available": "YES",
+    "9_pdf_and_json_reports_functional": "YES",
+    "10_ready_for_official_evaluation": "NO"
+  }
+}

@@ -76,10 +76,19 @@ class SingleImageVQASpecialist(Specialist):
             metadata = {"error": str(e)}
             
         # Append provenance
-        metadata["provenance"] = self.adapter.get_provenance() if self.adapter else {}
+        prov = self.adapter.get_provenance() if self.adapter else {}
+        metadata["provenance"] = prov
+        exec_status = "completed" if status == "SUCCESS" else "failed"
+        metadata["execution_status"] = exec_status
 
         return SpecialistOutput(
             answer=answer,
             confidence=confidence,
-            metadata=metadata
+            metadata=metadata,
+            model_info={
+                "name": self.name,
+                "version": self.version,
+                "execution_status": exec_status,
+                "provenance_status": prov.get("provenance_status", "UNCONFIGURED"),
+            },
         )

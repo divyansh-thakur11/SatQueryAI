@@ -149,7 +149,7 @@ class TestLandCoverVariations:
         "Noticeable built-up infrastructure.",
         "Noticeable built up zone.",
         "Heavy industrial facilities.",
-        "Is there a water body nearby?",
+        "Identify the dominant water body land cover.",
         "Multiple water bodies are present here.",
         "Identify the vegetation density.",
     ])

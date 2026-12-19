@@ -46,7 +46,9 @@ from services.vision import MockProvider, VisionService
 
 CHECKPOINT_PATH = root_dir / "models" / "checkpoints" / "satquery_rs_resnet18_eurosat.pt"
 SYNTHETIC_CHECKPOINT_PATH = root_dir / "models" / "checkpoints" / "bigearthnet_resnet18_best.pt"
-EUROSAT_IMAGE_PATH = root_dir / "data" / "raw" / "eurosat" / "eurosat" / "2750" / "Forest" / "Forest_1.jpg"
+_RAW_EUROSAT_IMAGE = root_dir / "data" / "raw" / "eurosat" / "eurosat" / "2750" / "Forest" / "Forest_1.jpg"
+_SAMPLE_EUROSAT_IMAGE = root_dir / "data" / "samples" / "optical_sar" / "sentinel2_optical_river.png"
+EUROSAT_IMAGE_PATH = _RAW_EUROSAT_IMAGE if _RAW_EUROSAT_IMAGE.exists() else _SAMPLE_EUROSAT_IMAGE
 
 
 @pytest.fixture

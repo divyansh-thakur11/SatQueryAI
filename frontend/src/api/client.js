@@ -54,8 +54,17 @@ export async function queryImage(input, query, personalization = null) {
       if (input.asset_metadata) {
         bodyPayload.asset_metadata = input.asset_metadata;
       }
+      if (input.task_hint) {
+        bodyPayload.task_hint = input.task_hint;
+      }
     } else if (input.image_id) {
       bodyPayload = { image_id: input.image_id, query };
+      if (input.asset_metadata) {
+        bodyPayload.asset_metadata = input.asset_metadata;
+      }
+      if (input.task_hint) {
+        bodyPayload.task_hint = input.task_hint;
+      }
     } else {
       bodyPayload = { ...input, query };
     }

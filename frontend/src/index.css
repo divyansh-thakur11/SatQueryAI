@@ -2,27 +2,34 @@
 
 @import "tailwindcss";
 
-@keyframes fade-in {
-  0% {
-    opacity: 0;
-    transform: translateY(20px);
+@theme {
+  --animate-fade-in: fade-in 1s ease-out forwards;
+  --animate-fade-up: fade-up 1s ease-out forwards;
+  --font-geist: 'Geist', 'Inter', sans-serif;
+
+  @keyframes fade-in {
+    0% {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0);
+    }
   }
-  100% {
-    opacity: 1;
-    transform: translateY(0);
+
+  @keyframes fade-up {
+    0% {
+      opacity: 0;
+      transform: translateY(40px);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0);
+    }
   }
 }
 
-@keyframes fade-up {
-  0% {
-    opacity: 0;
-    transform: translateY(40px);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
 :root {
   /* Colors - Reference inspired (Pure Black Minimalist) */
   --bg-dark: #000000;
@@ -52,9 +59,6 @@
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 12px;
-  /* Animations (formerly in @theme) */
-  --animate-fade-in: fade-in 1s ease-out forwards;
-  --animate-fade-up: fade-up 1s ease-out forwards;
   --color-primary: #ffffff;
   --color-primary-foreground: #000000;
 }

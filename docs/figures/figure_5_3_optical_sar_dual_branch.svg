@@ -1,0 +1,409 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1020" width="1600" height="1020" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <!-- Drop shadow for main cards -->
+    <filter id="shadow" x="-3%" y="-3%" width="106%" height="108%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.08"/>
+    </filter>
+
+    <!-- Arrowhead markers -->
+    <marker id="arrow-opt" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0284C7"/>
+    </marker>
+    <marker id="arrow-sar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#6D28D9"/>
+    </marker>
+    <marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0D9488"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#D97706"/>
+    </marker>
+    <marker id="arrow-dark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#1E293B"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas Background -->
+  <rect x="0" y="0" width="1600" height="1020" fill="#FFFFFF"/>
+  <rect x="16" y="16" width="1568" height="988" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+
+  <!-- ================= TITLE BANNER ================= -->
+  <rect x="36" y="30" width="1528" height="58" rx="6" fill="#0F172A"/>
+  <text x="800" y="55" text-anchor="middle" fill="#FFFFFF" font-size="20" font-weight="bold" letter-spacing="0.5">
+    Figure 5.3: Optical–SAR Dual-Branch Evidence Design in SatQuery AI
+  </text>
+  <text x="800" y="76" text-anchor="middle" fill="#94A3B8" font-size="12.5" font-weight="normal">
+    Module: OpticalSARSpecialist (backend/services/optical_sar_specialist.py) — Modality-Specific Quantitative Extraction, Cross-Modal Concordance &amp; VLM Synthesis
+  </text>
+
+  <!-- ================= OUTER MODULE BOUNDARY: OpticalSARSpecialist ================= -->
+  <rect x="36" y="102" width="1528" height="884" rx="8" fill="#FFFFFF" stroke="#64748B" stroke-width="1.8" stroke-dasharray="7,4"/>
+  <rect x="52" y="92" width="380" height="22" rx="4" fill="#1E293B"/>
+  <text x="242" y="107" text-anchor="middle" fill="#FFFFFF" font-size="11.5" font-weight="bold" letter-spacing="0.6">
+    OVERALL MODULE: OpticalSARSpecialist (InputType.CROSS_MODAL)
+  </text>
+
+  <!-- ================= STAGE LABELS (LEFT MARGIN) ================= -->
+  <g font-size="11" font-weight="bold" fill="#475569" letter-spacing="0.5">
+    <rect x="48" y="128" width="84" height="58" rx="4" fill="#F1F5F9" stroke="#CBD5E1"/>
+    <text x="90" y="153" text-anchor="middle">STAGE 1</text>
+    <text x="90" y="169" text-anchor="middle" font-size="9.5" font-weight="normal">Input Imagery</text>
+
+    <rect x="48" y="218" width="84" height="398" rx="4" fill="#F1F5F9" stroke="#CBD5E1"/>
+    <text x="90" y="408" text-anchor="middle">STAGE 2</text>
+    <text x="90" y="424" text-anchor="middle" font-size="9.5" font-weight="normal">Parallel</text>
+    <text x="90" y="438" text-anchor="middle" font-size="9.5" font-weight="normal">Dual-Branch</text>
+    <text x="90" y="452" text-anchor="middle" font-size="9.5" font-weight="normal">Processing</text>
+
+    <rect x="48" y="642" width="84" height="106" rx="4" fill="#F1F5F9" stroke="#CBD5E1"/>
+    <text x="90" y="690" text-anchor="middle">STAGE 3</text>
+    <text x="90" y="706" text-anchor="middle" font-size="9.5" font-weight="normal">Concordance</text>
+
+    <rect x="48" y="772" width="84" height="92" rx="4" fill="#F1F5F9" stroke="#CBD5E1"/>
+    <text x="90" y="813" text-anchor="middle">STAGE 4</text>
+    <text x="90" y="829" text-anchor="middle" font-size="9.5" font-weight="normal">VLM Synthesis</text>
+
+    <rect x="48" y="888" width="84" height="84" rx="4" fill="#F1F5F9" stroke="#CBD5E1"/>
+    <text x="90" y="925" text-anchor="middle">STAGE 5</text>
+    <text x="90" y="941" text-anchor="middle" font-size="9.5" font-weight="normal">Final Output</text>
+  </g>
+
+  <!-- ================= STAGE 1: INPUT IMAGERY ================= -->
+  <!-- A. Optical Input -->
+  <g filter="url(#shadow)">
+    <rect x="190" y="122" width="540" height="68" rx="6" fill="#E0F2FE" stroke="#0284C7" stroke-width="2"/>
+    <rect x="190" y="122" width="12" height="68" rx="3" fill="#0284C7"/>
+    <text x="218" y="146" fill="#0369A1" font-size="14.5" font-weight="bold">
+      A. Optical Satellite Image (Modality.OPTICAL / MULTISPECTRAL)
+    </text>
+    <text x="218" y="167" fill="#0F172A" font-size="12">
+      • RGB / Multiband Raster (Sentinel-2 MSI)    • Surface Spectral Reflectance Information
+    </text>
+  </g>
+
+  <!-- Co-registration badge between inputs -->
+  <rect x="748" y="137" width="174" height="38" rx="19" fill="#F1F5F9" stroke="#64748B" stroke-width="1.5"/>
+  <text x="835" y="153" text-anchor="middle" fill="#1E293B" font-size="10.5" font-weight="bold">CO-REGISTERED PAIR</text>
+  <text x="835" y="167" text-anchor="middle" fill="#475569" font-size="9.5">_sort_assets_by_modality()</text>
+  <line x1="730" y1="156" x2="748" y2="156" stroke="#64748B" stroke-width="1.5" stroke-dasharray="3,3"/>
+  <line x1="922" y1="156" x2="940" y2="156" stroke="#64748B" stroke-width="1.5" stroke-dasharray="3,3"/>
+
+  <!-- B. SAR Input -->
+  <g filter="url(#shadow)">
+    <rect x="940" y="122" width="540" height="68" rx="6" fill="#F3E8FF" stroke="#6D28D9" stroke-width="2"/>
+    <rect x="940" y="122" width="12" height="68" rx="3" fill="#6D28D9"/>
+    <text x="968" y="146" fill="#5B21B6" font-size="14.5" font-weight="bold">
+      B. SAR Satellite Image (Modality.SAR)
+    </text>
+    <text x="968" y="167" fill="#0F172A" font-size="12">
+      • Radar Backscatter Raster (Sentinel-1 / RISAT)    • Microwave Structural &amp; Roughness Information
+    </text>
+  </g>
+
+  <!-- Arrows Stage 1 -> Stage 2 -->
+  <line x1="460" y1="190" x2="460" y2="216" stroke="#0284C7" stroke-width="2.5" marker-end="url(#arrow-opt)"/>
+  <line x1="1210" y1="190" x2="1210" y2="216" stroke="#6D28D9" stroke-width="2.5" marker-end="url(#arrow-sar)"/>
+
+  <!-- Direct Raw Image Feed Lines to Stage 4 (Gemini VLM) along outer margins -->
+  <!-- Left raw optical image feed -->
+  <path d="M 190 156 L 154 156 L 154 804 L 308 804" fill="none" stroke="#0284C7" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#arrow-opt)"/>
+  <rect x="138" y="485" width="32" height="170" rx="4" fill="#E0F2FE" stroke="#0284C7" stroke-width="1"/>
+  <text x="154" y="570" text-anchor="middle" fill="#0369A1" font-size="10" font-weight="bold" transform="rotate(-90, 154, 570)">
+    Original Optical Image (IMAGE 1)
+  </text>
+
+  <!-- Right raw SAR image feed -->
+  <path d="M 1480 156 L 1526 156 L 1526 804 L 1362 804" fill="none" stroke="#6D28D9" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#arrow-sar)"/>
+  <rect x="1510" y="485" width="32" height="170" rx="4" fill="#F3E8FF" stroke="#6D28D9" stroke-width="1"/>
+  <text x="1526" y="570" text-anchor="middle" fill="#5B21B6" font-size="10" font-weight="bold" transform="rotate(90, 1526, 570)">
+    Original SAR Image (IMAGE 2)
+  </text>
+
+  <!-- ================= STAGE 2: PARALLEL DUAL-BRANCH PROCESSING ================= -->
+
+  <!-- ================= LEFT BRANCH: OPTICAL IMAGE ANALYSIS ================= -->
+  <g filter="url(#shadow)">
+    <rect x="190" y="220" width="595" height="275" rx="8" fill="#F0F9FF" stroke="#0284C7" stroke-width="2"/>
+    <rect x="190" y="220" width="595" height="34" rx="6" fill="#0284C7"/>
+    <text x="487" y="242" text-anchor="middle" fill="#FFFFFF" font-size="13.5" font-weight="bold" letter-spacing="0.4">
+      LEFT BRANCH — OPTICAL EVIDENCE EXTRACTION (_extract_optical_evidence)
+    </text>
+
+    <!-- Sub-block 1: RGB Reflectance Analysis -->
+    <rect x="206" y="266" width="182" height="214" rx="6" fill="#FFFFFF" stroke="#38BDF8" stroke-width="1.5"/>
+    <rect x="206" y="266" width="182" height="28" rx="5" fill="#E0F2FE"/>
+    <text x="297" y="284" text-anchor="middle" fill="#0369A1" font-size="11.5" font-weight="bold">
+      1. RGB Reflectance Analysis
+    </text>
+    <text x="216" y="312" fill="#1E293B" font-size="11" font-weight="bold">• Per-Band Mean:</text>
+    <text x="224" y="329" fill="#475569" font-size="10.5">mean_reflectance_rgb</text>
+    <text x="224" y="344" fill="#475569" font-size="10.5">[μ_R, μ_G, μ_B] ∈ [0, 1]</text>
+    <text x="216" y="372" fill="#1E293B" font-size="11" font-weight="bold">• Per-Band Std Dev:</text>
+    <text x="224" y="389" fill="#475569" font-size="10.5">std_reflectance_rgb</text>
+    <text x="224" y="404" fill="#475569" font-size="10.5">[σ_R, σ_G, σ_B]</text>
+    <text x="216" y="432" fill="#1E293B" font-size="11" font-weight="bold">• Raster Metadata:</text>
+    <text x="224" y="449" fill="#475569" font-size="10.5">Dimensions, Bands, CRS</text>
+
+    <!-- Sub-block 2: Vegetation Analysis -->
+    <rect x="397" y="266" width="182" height="214" rx="6" fill="#FFFFFF" stroke="#10B981" stroke-width="1.5"/>
+    <rect x="397" y="266" width="182" height="28" rx="5" fill="#D1FAE5"/>
+    <text x="488" y="284" text-anchor="middle" fill="#047857" font-size="11.5" font-weight="bold">
+      2. Vegetation Analysis
+    </text>
+    <text x="407" y="312" fill="#1E293B" font-size="11" font-weight="bold">• Excess Green Index:</text>
+    <text x="415" y="329" fill="#475569" font-size="10.5">ExG = 2G − R − B</text>
+    <text x="407" y="358" fill="#1E293B" font-size="11" font-weight="bold">• Normalized Green-Red</text>
+    <text x="415" y="373" fill="#1E293B" font-size="11" font-weight="bold">Difference Index:</text>
+    <text x="415" y="390" fill="#475569" font-size="10.5">NGRDI = (G − R) / (G + R)</text>
+    <text x="415" y="406" fill="#475569" font-size="10.5">(mean_ngrdi)</text>
+    <text x="407" y="434" fill="#1E293B" font-size="11" font-weight="bold">• Vegetation Cover %:</text>
+    <text x="415" y="451" fill="#047857" font-size="10.5" font-weight="bold">vegetation_cover_pct</text>
+    <text x="415" y="466" fill="#475569" font-size="10">(ExG &gt; 0.04 &amp; G &gt; 0.15)</text>
+
+    <!-- Sub-block 3: Water and Surface Analysis -->
+    <rect x="588" y="266" width="182" height="214" rx="6" fill="#FFFFFF" stroke="#0EA5E9" stroke-width="1.5"/>
+    <rect x="588" y="266" width="182" height="28" rx="5" fill="#E0F2FE"/>
+    <text x="679" y="284" text-anchor="middle" fill="#0369A1" font-size="11.5" font-weight="bold">
+      3. Water &amp; Surface Analysis
+    </text>
+    <text x="598" y="312" fill="#1E293B" font-size="11" font-weight="bold">• Low-Reflectance Water /</text>
+    <text x="606" y="327" fill="#1E293B" font-size="11" font-weight="bold">Shadow Percentage:</text>
+    <text x="606" y="344" fill="#0369A1" font-size="10.5" font-weight="bold">low_reflectance_water_</text>
+    <text x="606" y="358" fill="#0369A1" font-size="10.5" font-weight="bold">shadow_pct</text>
+    <text x="606" y="373" fill="#475569" font-size="10">(I &lt; 0.25 &amp; B ≥ 0.9R)</text>
+    <text x="598" y="405" fill="#1E293B" font-size="11" font-weight="bold">• High-Albedo Surface %:</text>
+    <text x="606" y="422" fill="#0369A1" font-size="10.5" font-weight="bold">high_albedo_surface_pct</text>
+    <text x="606" y="438" fill="#475569" font-size="10">(I &gt; 0.58 &amp; |R − B| &lt; 0.18)</text>
+  </g>
+
+  <!-- Arrow Optical Processing -> Optical Evidence -->
+  <line x1="487" y1="495" x2="487" y2="520" stroke="#0284C7" stroke-width="2.5" marker-end="url(#arrow-opt)"/>
+
+  <!-- Optical Evidence Output Card -->
+  <g filter="url(#shadow)">
+    <rect x="190" y="524" width="595" height="92" rx="6" fill="#ECFDF5" stroke="#059669" stroke-width="2"/>
+    <rect x="190" y="524" width="165" height="92" rx="6" fill="#059669"/>
+    <text x="272" y="564" text-anchor="middle" fill="#FFFFFF" font-size="13.5" font-weight="bold">OPTICAL</text>
+    <text x="272" y="582" text-anchor="middle" fill="#FFFFFF" font-size="13.5" font-weight="bold">EVIDENCE</text>
+    <text x="272" y="600" text-anchor="middle" fill="#A7F3D0" font-size="10">(optical_evidence)</text>
+
+    <text x="372" y="548" fill="#065F46" font-size="11.5" font-weight="bold">• Reflectance Statistics:</text>
+    <text x="518" y="548" fill="#1E293B" font-size="11">Per-band RGB Mean &amp; Std Dev</text>
+    <text x="372" y="568" fill="#065F46" font-size="11.5" font-weight="bold">• Vegetation Indicators:</text>
+    <text x="518" y="568" fill="#1E293B" font-size="11">Mean NGRDI &amp; Vegetation Cover %</text>
+    <text x="372" y="588" fill="#065F46" font-size="11.5" font-weight="bold">• Water / Shadow Indicators:</text>
+    <text x="538" y="588" fill="#1E293B" font-size="11">Low-Reflectance Water / Shadow %</text>
+    <text x="372" y="606" fill="#065F46" font-size="11.5" font-weight="bold">• Surface Characteristics:</text>
+    <text x="525" y="606" fill="#1E293B" font-size="11">High-Albedo Built-up Surface %</text>
+  </g>
+
+  <!-- ================= RIGHT BRANCH: SAR IMAGE ANALYSIS ================= -->
+  <g filter="url(#shadow)">
+    <rect x="885" y="220" width="595" height="275" rx="8" fill="#FAF5FF" stroke="#6D28D9" stroke-width="2"/>
+    <rect x="885" y="220" width="595" height="34" rx="6" fill="#6D28D9"/>
+    <text x="1182" y="242" text-anchor="middle" fill="#FFFFFF" font-size="13.5" font-weight="bold" letter-spacing="0.4">
+      RIGHT BRANCH — SAR EVIDENCE EXTRACTION (_extract_sar_evidence)
+    </text>
+
+    <!-- Sub-block 1: Backscatter Analysis -->
+    <rect x="901" y="266" width="182" height="214" rx="6" fill="#FFFFFF" stroke="#8B5CF6" stroke-width="1.5"/>
+    <rect x="901" y="266" width="182" height="28" rx="5" fill="#F3E8FF"/>
+    <text x="992" y="284" text-anchor="middle" fill="#5B21B6" font-size="11.5" font-weight="bold">
+      1. Backscatter Analysis
+    </text>
+    <text x="911" y="312" fill="#1E293B" font-size="11" font-weight="bold">• Normalized Backscatter:</text>
+    <text x="919" y="329" fill="#475569" font-size="10.5">Mean (μ_I) &amp; Std (σ_I)</text>
+    <text x="911" y="357" fill="#1E293B" font-size="11" font-weight="bold">• Decibel (dB) Conversion:</text>
+    <text x="919" y="374" fill="#475569" font-size="10.5">dB = 10·log₁₀(max(I, 10⁻⁴))</text>
+    <text x="919" y="390" fill="#5B21B6" font-size="10.5" font-weight="bold">mean_relative_backscatter_db</text>
+    <text x="911" y="420" fill="#1E293B" font-size="11" font-weight="bold">• 95th-Percentile (dB):</text>
+    <text x="919" y="437" fill="#5B21B6" font-size="10.5" font-weight="bold">p95_relative_backscatter_db</text>
+
+    <!-- Sub-block 2: Speckle Analysis -->
+    <rect x="1092" y="266" width="182" height="214" rx="6" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+    <rect x="1092" y="266" width="182" height="28" rx="5" fill="#F1F5F9"/>
+    <text x="1183" y="284" text-anchor="middle" fill="#334155" font-size="11.5" font-weight="bold">
+      2. Speckle Analysis
+    </text>
+    <text x="1102" y="315" fill="#1E293B" font-size="11" font-weight="bold">• Speckle Coefficient</text>
+    <text x="1110" y="330" fill="#1E293B" font-size="11" font-weight="bold">of Variation (CV):</text>
+    <text x="1110" y="349" fill="#475569" font-size="10.5">CV = σ_I / max(μ_I, 10⁻⁵)</text>
+    <text x="1110" y="366" fill="#5B21B6" font-size="10.5" font-weight="bold">speckle_variation_</text>
+    <text x="1110" y="380" fill="#5B21B6" font-size="10.5" font-weight="bold">coefficient</text>
+    <text x="1102" y="412" fill="#1E293B" font-size="11" font-weight="bold">• Backscatter Variability:</text>
+    <text x="1110" y="429" fill="#475569" font-size="10.5">Surface roughness &amp;</text>
+    <text x="1110" y="444" fill="#475569" font-size="10.5">coherent radar texture</text>
+
+    <!-- Sub-block 3: Structural Analysis -->
+    <rect x="1283" y="266" width="182" height="214" rx="6" fill="#FFFFFF" stroke="#8B5CF6" stroke-width="1.5"/>
+    <rect x="1283" y="266" width="182" height="28" rx="5" fill="#F3E8FF"/>
+    <text x="1374" y="284" text-anchor="middle" fill="#5B21B6" font-size="11.5" font-weight="bold">
+      3. Structural Analysis
+    </text>
+    <text x="1293" y="310" fill="#1E293B" font-size="11" font-weight="bold">• Specular Water Mask:</text>
+    <text x="1301" y="326" fill="#475569" font-size="10">Low backscatter (I &lt; 0.22)</text>
+    <text x="1293" y="350" fill="#1E293B" font-size="11" font-weight="bold">• Double-Bounce Mask:</text>
+    <text x="1301" y="366" fill="#475569" font-size="10">High backscatter (I &gt; 0.72)</text>
+    <text x="1293" y="390" fill="#1E293B" font-size="11" font-weight="bold">• Connected Components:</text>
+    <text x="1301" y="406" fill="#475569" font-size="10">scipy.ndimage.label (≥6 px)</text>
+    <text x="1293" y="430" fill="#1E293B" font-size="11" font-weight="bold">• Spatial Bounding Boxes:</text>
+    <text x="1301" y="446" fill="#5B21B6" font-size="10" font-weight="bold">Top-5 [x₁, y₁, x₂, y₂] &amp; dB</text>
+  </g>
+
+  <!-- Arrow SAR Processing -> SAR Evidence -->
+  <line x1="1182" y1="495" x2="1182" y2="520" stroke="#6D28D9" stroke-width="2.5" marker-end="url(#arrow-sar)"/>
+
+  <!-- SAR Evidence Output Card -->
+  <g filter="url(#shadow)">
+    <rect x="885" y="524" width="595" height="92" rx="6" fill="#F3E8FF" stroke="#5B21B6" stroke-width="2"/>
+    <rect x="885" y="524" width="165" height="92" rx="6" fill="#5B21B6"/>
+    <text x="967" y="564" text-anchor="middle" fill="#FFFFFF" font-size="13.5" font-weight="bold">SAR</text>
+    <text x="967" y="582" text-anchor="middle" fill="#FFFFFF" font-size="13.5" font-weight="bold">EVIDENCE</text>
+    <text x="967" y="600" text-anchor="middle" fill="#DDD6FE" font-size="10">(sar_evidence)</text>
+
+    <text x="1067" y="548" fill="#4C1D95" font-size="11.5" font-weight="bold">• Backscatter Statistics:</text>
+    <text x="1215" y="548" fill="#1E293B" font-size="11">Mean / Std Linear, Mean dB, P95 dB</text>
+    <text x="1067" y="568" fill="#4C1D95" font-size="11.5" font-weight="bold">• Speckle Characteristics:</text>
+    <text x="1220" y="568" fill="#1E293B" font-size="11">Speckle Coefficient of Variation (CV)</text>
+    <text x="1067" y="588" fill="#4C1D95" font-size="11.5" font-weight="bold">• Water Indicators:</text>
+    <text x="1185" y="588" fill="#1E293B" font-size="11">Specular Low-Backscatter Water %</text>
+    <text x="1067" y="606" fill="#4C1D95" font-size="11.5" font-weight="bold">• Structural Scatterer Regions:</text>
+    <text x="1250" y="606" fill="#1E293B" font-size="11">Double-Bounce % &amp; Top-5 BBoxes</text>
+  </g>
+
+  <!-- ================= STAGE 3: CROSS-MODAL CONCORDANCE ================= -->
+  <!-- Arrows from Optical Evidence & SAR Evidence into Cross-Modal Concordance -->
+  <path d="M 487 616 L 487 630 L 620 630 L 620 640" fill="none" stroke="#0284C7" stroke-width="2.5" marker-end="url(#arrow-opt)"/>
+  <path d="M 1182 616 L 1182 630 L 1050 630 L 1050 640" fill="none" stroke="#6D28D9" stroke-width="2.5" marker-end="url(#arrow-sar)"/>
+
+  <!-- Direct Quantitative Evidence Feed Lines to Stage 4 (Gemini VLM) -->
+  <path d="M 310 616 L 310 768" fill="none" stroke="#059669" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrow-opt)"/>
+  <rect x="200" y="680" width="104" height="32" rx="4" fill="#ECFDF5" stroke="#059669"/>
+  <text x="252" y="694" text-anchor="middle" fill="#065F46" font-size="9.5" font-weight="bold">Optical Quantitative</text>
+  <text x="252" y="706" text-anchor="middle" fill="#065F46" font-size="9.5" font-weight="bold">Evidence Feed</text>
+
+  <path d="M 1360 616 L 1360 768" fill="none" stroke="#5B21B6" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arrow-sar)"/>
+  <rect x="1366" y="680" width="104" height="32" rx="4" fill="#F3E8FF" stroke="#5B21B6"/>
+  <text x="1418" y="694" text-anchor="middle" fill="#4C1D95" font-size="9.5" font-weight="bold">SAR Quantitative</text>
+  <text x="1418" y="706" text-anchor="middle" fill="#4C1D95" font-size="9.5" font-weight="bold">Evidence Feed</text>
+
+  <!-- Central Cross-Modal Concordance Card -->
+  <g filter="url(#shadow)">
+    <rect x="330" y="642" width="1010" height="106" rx="8" fill="#F0FDFA" stroke="#0D9488" stroke-width="2.2"/>
+    <rect x="330" y="642" width="1010" height="30" rx="6" fill="#0D9488"/>
+    <text x="835" y="662" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="bold" letter-spacing="0.4">
+      CROSS-MODAL CONCORDANCE ANALYSIS (_compute_cross_modal_concordance — Co-Registered Pixel Grid Comparison)
+    </text>
+
+    <!-- Metric 1: Joint Specular Water % -->
+    <rect x="346" y="680" width="318" height="58" rx="5" fill="#FFFFFF" stroke="#14B8A6" stroke-width="1.5"/>
+    <text x="505" y="700" text-anchor="middle" fill="#0F766E" font-size="11.5" font-weight="bold">
+      1. Joint Specular Water Percentage
+    </text>
+    <text x="505" y="716" text-anchor="middle" fill="#1E293B" font-size="10.5">
+      joint_specular_water_pct (opt_water ∧ sar_water)
+    </text>
+    <text x="505" y="731" text-anchor="middle" fill="#475569" font-size="9.5">
+      Optical low-reflectance &amp; SAR specular water agreement
+    </text>
+
+    <!-- Metric 2: Radar-Confirmed Built-up % -->
+    <rect x="676" y="680" width="318" height="58" rx="5" fill="#FFFFFF" stroke="#14B8A6" stroke-width="1.5"/>
+    <text x="835" y="700" text-anchor="middle" fill="#0F766E" font-size="11.5" font-weight="bold">
+      2. Radar-Confirmed Built-up Percentage
+    </text>
+    <text x="835" y="716" text-anchor="middle" fill="#1E293B" font-size="10.5">
+      radar_confirmed_builtup_pct (opt_bright ∧ sar_structure)
+    </text>
+    <text x="835" y="731" text-anchor="middle" fill="#475569" font-size="9.5">
+      High-albedo optical surface verified by SAR double-bounce
+    </text>
+
+    <!-- Metric 3: SAR-Only Structural Scatterers -->
+    <rect x="1006" y="680" width="318" height="58" rx="5" fill="#FFFFFF" stroke="#14B8A6" stroke-width="1.5"/>
+    <text x="1165" y="700" text-anchor="middle" fill="#0F766E" font-size="11.5" font-weight="bold">
+      3. SAR-Only Structural Scatterers
+    </text>
+    <text x="1165" y="716" text-anchor="middle" fill="#1E293B" font-size="10.5">
+      sar_only_structural_scatterers_pct (¬opt_bright ∧ sar_structure)
+    </text>
+    <text x="1165" y="731" text-anchor="middle" fill="#475569" font-size="9.5">
+      Structures detected via radar backscatter despite low optical albedo
+    </text>
+  </g>
+
+  <!-- Arrow Stage 3 -> Stage 4 -->
+  <line x1="835" y1="748" x2="835" y2="770" stroke="#0D9488" stroke-width="2.5" marker-end="url(#arrow-teal)"/>
+
+  <!-- ================= STAGE 4: MULTIMODAL VISION-LANGUAGE SYNTHESIS ================= -->
+  <g filter="url(#shadow)">
+    <rect x="310" y="772" width="1050" height="92" rx="8" fill="#FFFBEB" stroke="#D97706" stroke-width="2.2"/>
+    <rect x="310" y="772" width="1050" height="28" rx="6" fill="#D97706"/>
+    <text x="835" y="791" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="bold" letter-spacing="0.4">
+      GOOGLE GEMINI VISION-LANGUAGE MODEL (VisionService.answer_query — Multimodal Evidence-Grounded Synthesis)
+    </text>
+
+    <!-- 3 Responsibility Pills inside Gemini Block -->
+    <rect x="328" y="808" width="328" height="46" rx="5" fill="#FFFFFF" stroke="#F59E0B" stroke-width="1.5"/>
+    <text x="492" y="827" text-anchor="middle" fill="#B45309" font-size="11.5" font-weight="bold">
+      1. Multimodal Image Interpretation
+    </text>
+    <text x="492" y="844" text-anchor="middle" fill="#475569" font-size="10">
+      Simultaneously inspects IMAGE 1 (Optical) + IMAGE 2 (SAR)
+    </text>
+
+    <rect x="671" y="808" width="328" height="46" rx="5" fill="#FFFFFF" stroke="#F59E0B" stroke-width="1.5"/>
+    <text x="835" y="827" text-anchor="middle" fill="#B45309" font-size="11.5" font-weight="bold">
+      2. Evidence-Aware Cross-Modal Reasoning
+    </text>
+    <text x="835" y="844" text-anchor="middle" fill="#475569" font-size="10">
+      Grounds reasoning in Optical, SAR &amp; Concordance metrics
+    </text>
+
+    <rect x="1014" y="808" width="328" height="46" rx="5" fill="#FFFFFF" stroke="#F59E0B" stroke-width="1.5"/>
+    <text x="1178" y="827" text-anchor="middle" fill="#B45309" font-size="11.5" font-weight="bold">
+      3. Natural-Language Synthesis &amp; Fallback
+    </text>
+    <text x="1178" y="844" text-anchor="middle" fill="#475569" font-size="10">
+      Delineates Optical vs. SAR findings (graceful offline fallback)
+    </text>
+  </g>
+
+  <!-- Arrow Stage 4 -> Stage 5 -->
+  <line x1="835" y1="864" x2="835" y2="886" stroke="#D97706" stroke-width="2.5" marker-end="url(#arrow-amber)"/>
+
+  <!-- ================= STAGE 5: FINAL EVIDENCE OUTPUT ================= -->
+  <g filter="url(#shadow)">
+    <rect x="190" y="888" width="1290" height="84" rx="8" fill="#F8FAFC" stroke="#1E293B" stroke-width="2.2"/>
+    <rect x="190" y="888" width="1290" height="28" rx="6" fill="#1E293B"/>
+    <text x="835" y="907" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="bold" letter-spacing="0.5">
+      UNIFIED OPTICAL–SAR ANALYSIS (SpecialistOutput / FusedEvidence Payload)
+    </text>
+
+    <!-- 6 Output Items -->
+    <rect x="204" y="923" width="204" height="40" rx="4" fill="#FFFFFF" stroke="#94A3B8"/>
+    <text x="306" y="940" text-anchor="middle" fill="#0F172A" font-size="11" font-weight="bold">Natural-Language</text>
+    <text x="306" y="955" text-anchor="middle" fill="#475569" font-size="10">Interpretation (answer)</text>
+
+    <rect x="416" y="923" width="204" height="40" rx="4" fill="#ECFDF5" stroke="#059669"/>
+    <text x="518" y="940" text-anchor="middle" fill="#065F46" font-size="11" font-weight="bold">Optical Evidence</text>
+    <text x="518" y="955" text-anchor="middle" fill="#047857" font-size="10">Reflectance, NGRDI, Cover %</text>
+
+    <rect x="628" y="923" width="204" height="40" rx="4" fill="#F3E8FF" stroke="#5B21B6"/>
+    <text x="730" y="940" text-anchor="middle" fill="#4C1D95" font-size="11" font-weight="bold">SAR Evidence</text>
+    <text x="730" y="955" text-anchor="middle" fill="#5B21B6" font-size="10">Backscatter dB, Speckle CV</text>
+
+    <rect x="840" y="923" width="204" height="40" rx="4" fill="#F0FDFA" stroke="#0D9488"/>
+    <text x="942" y="940" text-anchor="middle" fill="#0F766E" font-size="11" font-weight="bold">Cross-Modal Concordance</text>
+    <text x="942" y="955" text-anchor="middle" fill="#0D9488" font-size="10">Water &amp; Built-up Agreement %</text>
+
+    <rect x="1052" y="923" width="204" height="40" rx="4" fill="#FAF5FF" stroke="#6D28D9"/>
+    <text x="1154" y="940" text-anchor="middle" fill="#5B21B6" font-size="11" font-weight="bold">Spatial Bounding Boxes</text>
+    <text x="1154" y="955" text-anchor="middle" fill="#6D28D9" font-size="10">Top-5 SAR Scatterer [x₁,y₁,x₂,y₂]</text>
+
+    <rect x="1264" y="923" width="202" height="40" rx="4" fill="#FFFBEB" stroke="#D97706"/>
+    <text x="1365" y="940" text-anchor="middle" fill="#B45309" font-size="11" font-weight="bold">Evidence Provenance</text>
+    <text x="1365" y="955" text-anchor="middle" fill="#92400E" font-size="9.2">DUAL_BRANCH_RASTER_AND_VLM</text>
+  </g>
+</svg>

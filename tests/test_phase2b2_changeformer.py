@@ -487,7 +487,8 @@ class TestPhase2B2Integration(unittest.IsolatedAsyncioTestCase):
 
         # Locate LEVIR sample images in the ChangeFormer Windows repo clone
         # These are used for the real inference integration test
-        cls.cf_win_repo = Path("C:/Users/Arushi/ChangeFormer")
+        local_repo = Path(settings.changeformer_local_repo_dir) if settings.changeformer_local_repo_dir else (ROOT / "models" / "ChangeFormer")
+        cls.cf_win_repo = local_repo if local_repo.exists() else Path("C:/Users/Arushi/ChangeFormer")
         cls.levir_samples_A = cls.cf_win_repo / "samples_LEVIR" / "A"
         cls.levir_samples_B = cls.cf_win_repo / "samples_LEVIR" / "B"
 

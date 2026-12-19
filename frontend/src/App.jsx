@@ -4,6 +4,9 @@ import Footer from "./components/layout/Footer";
 import CommandPalette from "./components/ui/CommandPalette";
 import Home from "./pages/Home";
 import Analysis from "./pages/Analysis";
+import History from "./pages/History";
+import Datasets from "./pages/Datasets";
+import About from "./pages/About";
 import useRoute from "./hooks/useRoute";
 import { useProfile } from "./context/ProfileContext";
 import OnboardingModal from "./components/ui/OnboardingModal";
@@ -20,12 +23,22 @@ export default function App() {
     window.scrollTo(0, 0);
   }, [path]);
 
+  const renderPage = () => {
+    switch (path) {
+      case "/analysis": return <Analysis />;
+      case "/history": return <History />;
+      case "/datasets": return <Datasets />;
+      case "/about": return <About />;
+      default: return <Home />;
+    }
+  };
+
   return (
     <div className="app-container">
       <Navbar onOpenCommandPalette={() => setCmdOpen(true)} currentPath={path} onOpenSettings={() => setSettingsOpen(true)} />
       
       <main className="main-content">
-        {path === "/analysis" ? <Analysis /> : <Home />}
+        {renderPage()}
       </main>
 
       <Footer />

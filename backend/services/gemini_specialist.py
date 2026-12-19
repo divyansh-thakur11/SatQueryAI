@@ -104,17 +104,42 @@ class GeminiSpecialist(Specialist):
                 )
                 effective_query = f"{query}{evidence_prompt}"
 
-        result = await self._vision_service.answer_query(
-            image_path=asset.file_path,
-            query=effective_query,
-            query_type=legacy_query_type,
-        )
-
-        metadata = result.get("metadata", {})
-        metadata["task_type"] = task.value
+        try:
+            result = await self._vision_service.answer_query(
+                image_path=asset.file_path,
+                query=effective_query,
+                query_type=legacy_query_type,
+            )
+            answer_text = result.get("answer")
+            metadata = result.get("metadata", {})
+            metadata["task_type"] = task.value
+            metadata["execution_status"] = "completed"
+        except Exception as exc:
+            err_str = str(exc)
+            if (
+                ("429" in err_str or "RESOURCE_EXHAUSTED" in err_str or "Quota" in err_str)
+                and context
+                and context.get("supporting_model_evidence")
+                and context["supporting_model_evidence"].get("execution_status") == "completed"
+            ):
+                # When a specialist model (e.g. LandCoverSpecialist) already produced verified evidence
+                # and Gemini hits API rate limits, degrade gracefully rather than failing the whole pipeline.
+                ev = context["supporting_model_evidence"]
+                answer_text = (
+                    f"[Visual Verifier Degraded — VLM Quota Exceeded] "
+                    f"Supporting RS specialist predicted '{ev.get('predicted_class')}' "
+                    f"({ev.get('prediction_probability', 0):.2%})."
+                )
+                metadata = {
+                    "task_type": task.value,
+                    "execution_status": "degraded",
+                    "warning": err_str,
+                }
+            else:
+                raise
 
         return SpecialistOutput(
-            answer=result.get("answer"),
+            answer=answer_text,
             confidence=None,  # Never fabricated
             detections=[],    # Never fabricated
             masks=[],
@@ -126,5 +151,6 @@ class GeminiSpecialist(Specialist):
                 "name": self.name,
                 "version": self.version,
                 "provider": settings.vision_provider,
+                "execution_status": metadata.get("execution_status", "completed"),
             },
         )

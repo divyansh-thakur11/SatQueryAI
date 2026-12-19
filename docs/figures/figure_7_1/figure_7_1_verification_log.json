@@ -1,0 +1,177 @@
+{
+  "step_A_authentic_raster_upload": {
+    "uploaded_file": "c:\\Users\\mishr\\.vscode\\SatQueryAI\\data\\benchmarks\\vrsbench\\Images_val\\05863_0000.png",
+    "ui_metadata_card_text": "05863_0000.png\nDIMENSIONS\n512 \u00d7 512 px\nBANDS / DTYPE\n3 band(s) (uint8)\nCRS / DRIVER\nUncalibrated [PNG]\nMODALITY\nOPTICAL\nMULTISPECTRAL\nSAR (RADAR)\nUNKNOWN\nNODATA\nNone\nACQUISITION\nNot in metadata",
+    "ui_technical_strip_text": "SPECIALIST(S)\n--\nPIPELINE\nREADY\nLATENCY\n--\nRASTER GRID\n512 \u00d7 512 (3B)\nCONFIDENCE\n--\nCRS\nUncalibrated",
+    "ui_selected_modality": "optical",
+    "screenshot_path": "c:\\Users\\mishr\\.vscode\\SatQueryAI\\docs\\figures\\figure_7_1\\figure_7_1_A_raster_upload_metadata.png"
+  },
+  "step_B_optical_sar_modality_identification": {
+    "ui_crossmodal_panel_text": "OPTICAL + SAR CROSS-MODAL\n\nJoint multi-sensor analysis fusing optical reflectance and radar backscatter.\n\nOPTICAL / MULTISPECTRAL\nREADY\nsentinel2_optical_river.png\n64\u00d764px \u2022 3B (uint8) \u2022 OPTICAL\nSAR (RADAR BACKSCATTER)\nREADY\nsentinel1_sar_river.png\n64\u00d764px \u2022 1B (uint8) \u2022 SAR\nSAMPLE DATASETS\nLoad Sentinel-1/2 Pair",
+    "ui_technical_strip_text": "SPECIALIST(S)\n--\nPIPELINE\nREADY\nLATENCY\n--\nRASTER GRID\nOpt 64\u00d764 | SAR 64\u00d764\nCONFIDENCE\n--\nCRS\nUncalibrated",
+    "screenshot_path": "c:\\Users\\mishr\\.vscode\\SatQueryAI\\docs\\figures\\figure_7_1\\figure_7_1_B_optical_sar_modality_detected.png"
+  },
+  "step_C_modality_confirmation_triggered": {
+    "uploaded_file": "c:\\Users\\mishr\\.vscode\\SatQueryAI\\data\\raw\\levir_cd\\test\\label\\test_102_0512_0000.png",
+    "ui_metadata_card_text": "test_102_0512_0000.png\nDIMENSIONS\n256 \u00d7 256 px\nBANDS / DTYPE\n1 band(s) (uint8)\nCRS / DRIVER\nUncalibrated [PNG]\nMODALITY\nOPTICAL\nMULTISPECTRAL\nSAR (RADAR)\nUNKNOWN\nNODATA\nNone\nACQUISITION\nNot in metadata\nModality auto-detection is ambiguous (unknown). Please confirm sensor modality above.",
+    "ui_technical_strip_text": "SPECIALIST(S)\n--\nPIPELINE\nREADY\nLATENCY\n--\nRASTER GRID\n256 \u00d7 256 (1B)\nCONFIDENCE\n--\nCRS\nUncalibrated",
+    "ui_selected_modality_before_confirmation": "unknown",
+    "confirmation_banner_visible": true,
+    "screenshot_path": "c:\\Users\\mishr\\.vscode\\SatQueryAI\\docs\\figures\\figure_7_1\\figure_7_1_C_modality_confirmation_triggered.png"
+  },
+  "step_D_modality_confirmed_and_submitted": {
+    "ui_metadata_card_text": "test_102_0512_0000.png\nDIMENSIONS\n256 \u00d7 256 px\nBANDS / DTYPE\n1 band(s) (uint8)\nCRS / DRIVER\nUncalibrated [PNG]\nMODALITY\nOPTICAL\nMULTISPECTRAL\nSAR (RADAR)\nUNKNOWN\nNODATA\nNone\nACQUISITION\nNot in metadata",
+    "ui_technical_strip_text": "SPECIALIST(S)\n--\nPIPELINE\nREADY\nLATENCY\n--\nRASTER GRID\n256 \u00d7 256 (1B)\nCONFIDENCE\n--\nCRS\nUncalibrated",
+    "ui_selected_modality_after_confirmation": "sar",
+    "confirmation_banner_visible": false,
+    "captured_query_request_payloads": [
+      {
+        "image_id": "3289d92c86fc7aae",
+        "query": "Classify the land cover in this single-band radar scene.",
+        "asset_metadata": {
+          "0": {
+            "modality": "sar",
+            "filename": "test_102_0512_0000.png"
+          },
+          "3289d92c86fc7aae": {
+            "modality": "sar",
+            "filename": "test_102_0512_0000.png"
+          }
+        },
+        "personalization": {
+          "expertise_level": "advanced",
+          "domain": "research",
+          "preferred_detail": "detailed"
+        }
+      }
+    ],
+    "screenshot_path": "c:\\Users\\mishr\\.vscode\\SatQueryAI\\docs\\figures\\figure_7_1\\figure_7_1_D_modality_confirmed_state.png"
+  },
+  "backend_api_responses": [
+    {
+      "url": "http://127.0.0.1:5173/api/upload",
+      "status": 201,
+      "body": {
+        "image_id": "53dfbd7ee98bc413",
+        "filename": "53dfbd7ee98bc413.png",
+        "original_filename": "05863_0000.png",
+        "url": "/api/images/53dfbd7ee98bc413",
+        "size_bytes": 433975,
+        "content_type": "image/png",
+        "width": 512,
+        "height": 512,
+        "band_count": 3,
+        "dtype": "uint8",
+        "driver": "PNG",
+        "crs": null,
+        "transform": null,
+        "bounds": null,
+        "nodata": null,
+        "has_nodata_pixels": false,
+        "nodata_pixel_count": 0,
+        "nodata_pct": 0.0,
+        "inferred_modality": "optical",
+        "modality_confidence": "medium",
+        "requires_modality_confirmation": false,
+        "acquisition_timestamp": null,
+        "warnings": [
+          "Image (.png) missing CRS (expected for generic formats)."
+        ]
+      }
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/demo/sample/optical",
+      "status": 200,
+      "body": {
+        "image_id": "ecdb1df7463f40b5",
+        "filename": "ecdb1df7463f40b5.png",
+        "original_filename": "sentinel2_optical_river.png",
+        "url": "/api/images/ecdb1df7463f40b5",
+        "size_bytes": 6535,
+        "content_type": "image/png",
+        "width": 64,
+        "height": 64,
+        "band_count": 3,
+        "dtype": "uint8",
+        "driver": "PNG",
+        "crs": null,
+        "transform": null,
+        "bounds": null,
+        "nodata": null,
+        "has_nodata_pixels": false,
+        "nodata_pixel_count": 0,
+        "nodata_pct": 0.0,
+        "inferred_modality": "optical",
+        "modality_confidence": "high",
+        "requires_modality_confirmation": false,
+        "acquisition_timestamp": null,
+        "warnings": [
+          "Image (.png) missing CRS (expected for generic formats)."
+        ]
+      }
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/demo/sample/sar",
+      "status": 200,
+      "body": {
+        "image_id": "82ff2ae8eee1f6a7",
+        "filename": "82ff2ae8eee1f6a7.png",
+        "original_filename": "sentinel1_sar_river.png",
+        "url": "/api/images/82ff2ae8eee1f6a7",
+        "size_bytes": 4005,
+        "content_type": "image/png",
+        "width": 64,
+        "height": 64,
+        "band_count": 1,
+        "dtype": "uint8",
+        "driver": "PNG",
+        "crs": null,
+        "transform": null,
+        "bounds": null,
+        "nodata": null,
+        "has_nodata_pixels": false,
+        "nodata_pixel_count": 0,
+        "nodata_pct": 0.0,
+        "inferred_modality": "sar",
+        "modality_confidence": "high",
+        "requires_modality_confirmation": false,
+        "acquisition_timestamp": null,
+        "warnings": [
+          "Image (.png) missing CRS (expected for generic formats)."
+        ]
+      }
+    },
+    {
+      "url": "http://127.0.0.1:5173/api/upload",
+      "status": 201,
+      "body": {
+        "image_id": "3289d92c86fc7aae",
+        "filename": "3289d92c86fc7aae.png",
+        "original_filename": "test_102_0512_0000.png",
+        "url": "/api/images/3289d92c86fc7aae",
+        "size_bytes": 1186,
+        "content_type": "image/png",
+        "width": 256,
+        "height": 256,
+        "band_count": 1,
+        "dtype": "uint8",
+        "driver": "PNG",
+        "crs": null,
+        "transform": null,
+        "bounds": null,
+        "nodata": null,
+        "has_nodata_pixels": false,
+        "nodata_pixel_count": 0,
+        "nodata_pct": 0.0,
+        "inferred_modality": "unknown",
+        "modality_confidence": "unreliable",
+        "requires_modality_confirmation": true,
+        "acquisition_timestamp": null,
+        "warnings": [
+          "Image (.png) missing CRS (expected for generic formats).",
+          "Modality auto-detection is 'unknown' (confidence: unreliable); user confirmation recommended."
+        ]
+      }
+    }
+  ]
+}

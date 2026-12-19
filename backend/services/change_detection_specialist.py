@@ -209,11 +209,20 @@ class ChangeDetectionSpecialist(Specialist):
 
         change_regions = self._extract_change_regions(result.mask_path)
 
+        prob_map_path = getattr(result, "prob_map_path", None)
+        prob_map_url = f"/api/outputs/{prob_map_path.name}" if prob_map_path else None
+        mean_change_prob = getattr(result, "mean_change_prob", None)
+        max_change_prob = getattr(result, "max_change_prob", None)
+
         visual_evidence = {
             "evidence_type": "binary_change_mask",
             "mask_url": f"/api/outputs/{result.mask_path.name}",
             "mask_filename": result.mask_path.name,
             "mask_path": str(result.mask_path),
+            "prob_map_url": prob_map_url,
+            "prob_map_path": str(prob_map_path) if prob_map_path else None,
+            "mean_change_prob": mean_change_prob,
+            "max_change_prob": max_change_prob,
             "width": result.img_size,
             "height": result.img_size,
             "changed_pixels": n_chg,
@@ -235,6 +244,10 @@ class ChangeDetectionSpecialist(Specialist):
             "total_pixels": n_tot,
             "changed_pct": pct,
             "mask_path": str(result.mask_path),
+            "prob_map_path": str(prob_map_path) if prob_map_path else None,
+            "prob_map_url": prob_map_url,
+            "mean_change_prob": mean_change_prob,
+            "max_change_prob": max_change_prob,
             "model_img_size": result.img_size,
             "preprocessing": {
                 "resize": f"{result.img_size}x{result.img_size}",
@@ -265,6 +278,13 @@ class ChangeDetectionSpecialist(Specialist):
                 "after_asset": after_asset.asset_id,
                 "inference_duration_ms": result.inference_duration_ms,
                 "total_specialist_duration_ms": round(total_elapsed_ms, 2),
+                "execution_status": "completed",
+                "permitted_parameters": {
+                    "img_size": result.img_size,
+                    "embed_dim": result.embed_dim,
+                    "min_region_area_pixels": 16,
+                    "max_regions": 8,
+                },
             },
             model_info={
                 "name": _MODEL_NAME,
@@ -350,12 +370,13 @@ class ChangeDetectionSpecialist(Specialist):
             bounding_boxes=[],
             classifications=[],
             spatial_evidence=None,
-            metadata={"error_code": error_code, "error_detail": message},
+            metadata={"error_code": error_code, "error_detail": message, "execution_status": "failed"},
             model_info={
                 "name": _MODEL_NAME,
                 "version": _MODEL_VERSION,
                 "calibrated_confidence": False,
                 "status": "failed",
+                "execution_status": "failed",
                 "error_code": error_code,
             },
         )
@@ -367,7 +388,7 @@ class ChangeDetectionSpecialist(Specialist):
             answer=(
                 "The ChangeFormer change detection model is currently unavailable. "
                 "Please verify the runtime configuration "
-                "(CHANGEFORMER_RUNTIME, CHANGEFORMER_WSL_PYTHON, etc.) in your .env file."
+                "(CHANGEFORMER_RUNTIME, CHANGEFORMER_LOCAL_PYTHON, etc.) in your .env file."
             ),
             confidence=None,
             detections=[],
@@ -375,12 +396,13 @@ class ChangeDetectionSpecialist(Specialist):
             bounding_boxes=[],
             classifications=[],
             spatial_evidence=None,
-            metadata={"error_code": "RUNTIME_UNAVAILABLE", "error_detail": detail},
+            metadata={"error_code": "RUNTIME_UNAVAILABLE", "error_detail": detail, "execution_status": "failed"},
             model_info={
                 "name": _MODEL_NAME,
                 "version": _MODEL_VERSION,
                 "calibrated_confidence": False,
                 "status": "unavailable",
+                "execution_status": "failed",
                 "error_code": "RUNTIME_UNAVAILABLE",
             },
         )

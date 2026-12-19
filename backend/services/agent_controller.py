@@ -297,8 +297,15 @@ class AgentController:
             single_vqa = self.registry.get("singleimagevqa") or self.registry.get("SingleImageVQA")
             gemini = self.registry.get("gemini_vlm")
             candidates_considered = [s.name for s in [single_vqa, gemini] if s]
-            required_modalities = ["optical"]
-            if single_vqa and (getattr(single_vqa, "use_mock", False) or os.environ.get("PREFER_SPECIALIST_VQA", "").lower() == "true"):
+            required_modalities = [m.value for m in modalities] if modalities else ["optical"]
+            single_vqa_mod_ok = bool(
+                single_vqa and (
+                    not modalities
+                    or modalities.issubset(single_vqa.supported_modalities)
+                    or Modality.UNKNOWN in single_vqa.supported_modalities
+                )
+            )
+            if single_vqa_mod_ok and (getattr(single_vqa, "use_mock", False) or os.environ.get("PREFER_SPECIALIST_VQA", "").lower() == "true"):
                 selected_specialists = [single_vqa]
                 selection_reason = (
                     f"Selected dedicated specialist '{single_vqa.name}' for single-image visual question answering."
@@ -412,10 +419,22 @@ class AgentController:
                 _step_summary = f"Produced: {', '.join(_summary_parts)}." if _summary_parts else "Completed with no primary output."
 
                 step_status = "completed"
-                if output.metadata.get("execution_status") == "failed" or output.model_info.get("execution_status") == "failed":
+                meta_status = output.metadata.get("execution_status")
+                model_status = output.model_info.get("execution_status") or output.model_info.get("status")
+                if (
+                    meta_status in ("failed", "unavailable")
+                    or model_status in ("failed", "unavailable")
+                    or "error_code" in output.metadata
+                ):
                     step_status = "failed"
-                    errors.append(f"Specialist '{specialist.name}' reported failure: {output.metadata.get('error') or 'execution failed'}")
-                elif output.metadata.get("execution_status") == "degraded" or output.model_info.get("execution_status") == "degraded":
+                    err_detail = (
+                        output.metadata.get("error")
+                        or output.metadata.get("error_detail")
+                        or output.metadata.get("error_code")
+                        or "execution failed"
+                    )
+                    errors.append(f"Specialist '{specialist.name}' reported failure: {err_detail}")
+                elif meta_status == "degraded" or model_status == "degraded":
                     step_status = "degraded"
 
                 step_provenance = (
@@ -522,6 +541,42 @@ class AgentController:
             errors=errors,
         )
 
+        permitted_params: Dict[str, Any] = {}
+        evidence_refs: List[str] = []
+        fallback_decisions: List[str] = []
+        if "fallback" in selection_reason.lower() or "falling back" in selection_reason.lower():
+            fallback_decisions.append(selection_reason)
+
+        for spec, out in zip(selected_specialists, specialist_outputs):
+            if out.metadata.get("permitted_parameters"):
+                permitted_params[spec.name] = out.metadata["permitted_parameters"]
+            elif out.model_info:
+                spec_params = {
+                    k: out.model_info[k]
+                    for k in ("img_size", "embed_dim", "top_k", "checkpoint_name")
+                    if k in out.model_info
+                }
+                if spec_params:
+                    permitted_params[spec.name] = spec_params
+            for m_item in out.masks or []:
+                if isinstance(m_item, dict) and m_item.get("url"):
+                    evidence_refs.append(m_item["url"])
+                elif isinstance(m_item, dict) and m_item.get("path"):
+                    evidence_refs.append(m_item["path"])
+            if out.spatial_evidence and isinstance(out.spatial_evidence, dict):
+                if out.spatial_evidence.get("prob_map_url"):
+                    evidence_refs.append(out.spatial_evidence["prob_map_url"])
+                if out.spatial_evidence.get("top_k_predictions"):
+                    evidence_refs.append(f"{spec.name}:top_k_predictions")
+                if out.spatial_evidence.get("sar_evidence"):
+                    evidence_refs.append(f"{spec.name}:sar_backscatter_statistics")
+                if out.spatial_evidence.get("optical_evidence"):
+                    evidence_refs.append(f"{spec.name}:optical_reflectance_statistics")
+            if out.metadata.get("execution_status") == "degraded" or out.model_info.get("execution_status") == "degraded":
+                fallback_decisions.append(
+                    f"Specialist '{spec.name}' executed in degraded/fallback mode."
+                )
+
         trace = ExecutionTrace(
             task=task,
             input_type=bundle.input_type,
@@ -535,6 +590,10 @@ class AgentController:
             candidates_considered=candidates_considered,
             required_modalities=required_modalities,
             provided_modalities=provided_modalities,
+            permitted_parameters=permitted_params,
+            confidence_available=(fused.confidence is not None),
+            evidence_references=evidence_refs,
+            fallback_decisions=fallback_decisions,
         )
 
         combined_metadata = dict(fused.metadata)

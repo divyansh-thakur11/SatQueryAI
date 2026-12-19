@@ -8,6 +8,7 @@ Preserves 100% backward compatibility with single-image frontend requests.
 """
 from __future__ import annotations
 
+import json
 import logging
 import mimetypes
 import os
@@ -22,6 +23,7 @@ from models.assets import GeospatialBounds, InputAsset, InputBundle, InputType, 
 from models.schemas import QueryRequest, QueryResponse
 from services.agent_controller import AgentController
 from services.gemini_specialist import GeminiSpecialist
+from services.geospatial_raster import SingleRasterValidator
 from services.image_processor import get_image_metadata
 from services.personalization_service import PersonalizationService
 from services.specialist_registry import SpecialistRegistry
@@ -84,8 +86,11 @@ def get_personalization_service() -> PersonalizationService:
 
 
 def _resolve_asset(image_id: str, asset_idx: int, meta_override: dict) -> InputAsset:
-    """Resolve an image_id on disk and construct an InputAsset."""
-    matches = list(settings.upload_path.glob(f"{image_id}.*"))
+    """Resolve an image_id on disk and construct an InputAsset with authentic raster metadata."""
+    matches = [
+        p for p in settings.upload_path.glob(f"{image_id}.*")
+        if not p.name.endswith(".meta.json")
+    ]
     if not matches:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -93,20 +98,44 @@ def _resolve_asset(image_id: str, asset_idx: int, meta_override: dict) -> InputA
         )
     file_path = matches[0]
 
-    # Inspect image metadata on disk
+    # Check sidecar .meta.json for original uploaded filename
+    sidecar = settings.upload_path / f"{image_id}.meta.json"
+    orig_filename = meta_override.get("filename") or file_path.name
+    if sidecar.exists() and not meta_override.get("filename"):
+        try:
+            sc_data = json.loads(sidecar.read_text(encoding="utf-8"))
+            orig_filename = sc_data.get("original_filename") or file_path.name
+        except Exception:
+            pass
+
+    # Inspect raster & image metadata on disk
+    geo_val = SingleRasterValidator.validate(file_path, original_filename=orig_filename)
+    r_meta = geo_val.metadata
     img_meta = get_image_metadata(file_path)
     mime_type = mimetypes.guess_type(str(file_path))[0] or "image/jpeg"
-    fmt = img_meta.get("format") or file_path.suffix.lstrip(".").upper() or "JPEG"
+    fmt = (r_meta.driver if r_meta and r_meta.driver else None) or img_meta.get("format") or file_path.suffix.lstrip(".").upper() or "JPEG"
 
-    # Modality: from request metadata or default to OPTICAL/UNKNOWN
-    modality_str = meta_override.get("modality", "").lower()
-    try:
-        modality = Modality(modality_str) if modality_str else Modality.OPTICAL
-    except ValueError:
-        modality = Modality.UNKNOWN
+    # Modality: explicit request override > raster inferred modality > UNKNOWN
+    modality_str = (meta_override.get("modality") or "").strip().lower()
+    if modality_str:
+        try:
+            modality = Modality(modality_str)
+        except ValueError:
+            modality = Modality.UNKNOWN
+    elif r_meta and r_meta.inferred_modality:
+        try:
+            modality = Modality(r_meta.inferred_modality.lower())
+        except ValueError:
+            modality = Modality.UNKNOWN
+    else:
+        modality = Modality.OPTICAL
 
-    # Timestamp: from request metadata if provided
-    timestamp_val = meta_override.get("acquisition_timestamp") or meta_override.get("timestamp")
+    # Timestamp: from request metadata or extracted raster metadata
+    timestamp_val = (
+        meta_override.get("acquisition_timestamp")
+        or meta_override.get("timestamp")
+        or (r_meta.acquisition_timestamp if r_meta else None)
+    )
     timestamp = None
     if timestamp_val:
         try:
@@ -114,7 +143,7 @@ def _resolve_asset(image_id: str, asset_idx: int, meta_override: dict) -> InputA
         except ValueError:
             pass
 
-    # Bounds: from request metadata if provided
+    # Bounds: from request metadata or georeferenced raster metadata
     bounds_val = meta_override.get("bounds")
     bounds = None
     if isinstance(bounds_val, dict):
@@ -124,25 +153,46 @@ def _resolve_asset(image_id: str, asset_idx: int, meta_override: dict) -> InputA
                 min_lon=float(bounds_val["min_lon"]),
                 max_lat=float(bounds_val["max_lat"]),
                 max_lon=float(bounds_val["max_lon"]),
-                crs=bounds_val.get("crs", "EPSG:4326"),
+                crs=bounds_val.get("crs", (r_meta.crs if r_meta and r_meta.crs else "EPSG:4326")),
+            )
+        except (KeyError, ValueError, TypeError):
+            pass
+    elif r_meta and r_meta.bounds and r_meta.crs:
+        try:
+            bounds = GeospatialBounds(
+                min_lat=float(r_meta.bounds["bottom"]),
+                min_lon=float(r_meta.bounds["left"]),
+                max_lat=float(r_meta.bounds["top"]),
+                max_lon=float(r_meta.bounds["right"]),
+                crs=r_meta.crs,
             )
         except (KeyError, ValueError, TypeError):
             pass
 
+    actual_width = (r_meta.width if r_meta and r_meta.width else None) or img_meta.get("width")
+    actual_height = (r_meta.height if r_meta and r_meta.height else None) or img_meta.get("height")
+    actual_bands = (r_meta.band_count if r_meta and r_meta.band_count else None) or (3 if img_meta.get("mode") == "RGB" else 1)
+    actual_crs = (bounds.crs if bounds else None) or (r_meta.crs if r_meta else None)
+
+    combined_meta = dict(meta_override)
+    if r_meta:
+        combined_meta["raster_meta"] = r_meta.to_dict()
+        combined_meta["original_filename"] = orig_filename
+
     return InputAsset(
         asset_id=image_id,
         file_path=file_path,
-        filename=file_path.name,
+        filename=orig_filename,
         mime_type=mime_type,
         format=fmt,
         modality=modality,
         acquisition_timestamp=timestamp,
-        crs=bounds.crs if bounds else None,
+        crs=actual_crs,
         bounds=bounds,
-        width=img_meta.get("width"),
-        height=img_meta.get("height"),
-        bands=3 if img_meta.get("mode") == "RGB" else 1,
-        metadata=meta_override,
+        width=actual_width,
+        height=actual_height,
+        bands=actual_bands,
+        metadata=combined_meta,
     )
 
 
@@ -218,7 +268,7 @@ async def query_image(
     )
 
     # ── 2. Run agent orchestration pipeline ─────────────────────────────────
-    result = await agent.process_query(bundle=bundle, query=request.query)
+    result = await agent.process_query(bundle=bundle, query=request.query, task_hint=request.task_hint)
 
     # ── 3. Personalization Layer ────────────────────────────────────────────
     if request.personalization and result.get("query_type") != "error":

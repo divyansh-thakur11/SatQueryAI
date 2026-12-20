@@ -117,13 +117,6 @@ class GeminiProvider(VisionModelProvider):
     """
 
     def __init__(self, api_key: str, model_name: str) -> None:
-        if not api_key or not api_key.strip():
-            raise ValueError(
-                "GEMINI_API_KEY is not set. "
-                "Add it to your .env file. "
-                "Get a free key at: https://aistudio.google.com/app/apikey"
-            )
-
         try:
             from google import genai
             from google.genai import types as genai_types
@@ -132,28 +125,42 @@ class GeminiProvider(VisionModelProvider):
                 "google-genai is not installed. Run: pip install google-genai"
             ) from exc
 
-        self._api_key = api_key.strip()
-        self._client = genai.Client(api_key=self._api_key)
+        self._api_key = (api_key or "").strip()
+        self._client = None
         self._client_loop = None
-        try:
-            import asyncio
-            self._client_loop = asyncio.get_running_loop()
-        except RuntimeError:
-            pass
+        if self._api_key:
+            self._client = genai.Client(api_key=self._api_key)
+            try:
+                import asyncio
+                self._client_loop = asyncio.get_running_loop()
+            except RuntimeError:
+                pass
+            logger.info("GeminiProvider ready — model: %s", model_name)
+        else:
+            logger.warning(
+                "GEMINI_API_KEY is not set; GeminiProvider initialized in deferred mode. "
+                "Set GEMINI_API_KEY in environment variables to enable live Gemini inference."
+            )
         self._types = genai_types
         self._model_name = model_name
-        logger.info("GeminiProvider ready — model: %s", model_name)
 
     def _get_client(self):
+        if not self._api_key:
+            raise ValueError(
+                "GEMINI_API_KEY is not set. "
+                "Add it to your .env or Vercel environment variables. "
+                "Get a free key at: https://aistudio.google.com/app/apikey"
+            )
         import asyncio
+        from google import genai
         try:
             loop = asyncio.get_running_loop()
-            if self._client_loop is None or self._client_loop != loop or loop.is_closed():
-                from google import genai
+            if self._client is None or self._client_loop is None or self._client_loop != loop or loop.is_closed():
                 self._client = genai.Client(api_key=self._api_key)
                 self._client_loop = loop
         except RuntimeError:
-            pass
+            if self._client is None:
+                self._client = genai.Client(api_key=self._api_key)
         return self._client
 
     async def analyze(

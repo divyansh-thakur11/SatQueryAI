@@ -1,4 +1,5 @@
-const BASE_URL = '/api/action';
+const API_ROOT = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
+const BASE_URL = `${API_ROOT}/api/action`;
 
 export const actionClient = {
     /**

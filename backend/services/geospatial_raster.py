@@ -261,8 +261,22 @@ class SingleRasterValidator:
                 elif not crs:
                     warnings.append(f"Image ({ext}) missing CRS (expected for generic formats).")
 
-                transform = list(src.transform)[:6] if src.transform and src.transform.is_identity is False else None
-                res = src.res if src.transform and src.transform.is_identity is False else None
+                if src.transform is not None:
+                    t_vals = [
+                        float(src.transform.a),
+                        float(src.transform.b),
+                        float(src.transform.c),
+                        float(src.transform.d),
+                        float(src.transform.e),
+                        float(src.transform.f),
+                    ]
+                    is_identity_transform = t_vals == [1.0, 0.0, 0.0, 0.0, 1.0, 0.0]
+                else:
+                    t_vals = None
+                    is_identity_transform = True
+
+                transform = t_vals if (t_vals is not None and not is_identity_transform) else None
+                res = (abs(t_vals[0]), abs(t_vals[4])) if (t_vals is not None and not is_identity_transform) else None
                 is_uncalibrated = (crs is None) and (transform is None)
                 bounds = {
                     "left": src.bounds.left,

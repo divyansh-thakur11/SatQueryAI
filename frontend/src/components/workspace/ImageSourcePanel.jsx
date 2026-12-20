@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { UploadCloud, Image as ImageIcon, Radio, Map, RefreshCw, CheckCircle2, X, AlertTriangle, Loader2 } from "lucide-react";
 import { uploadImage } from "../../api/client";
 
-const BASE_URL = import.meta.env.VITE_API_URL || "";
+const BASE_URL = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
 
 /** Fetch a demo image from the backend demo endpoint and return UploadResponse */
 async function loadDemoImage(slot) {

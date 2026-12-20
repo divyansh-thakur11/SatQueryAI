@@ -8,7 +8,7 @@
 
 // In dev, the Vite proxy forwards /api and /health to localhost:8000.
 // In production, set VITE_API_URL to the backend's base URL.
-const BASE_URL = import.meta.env.VITE_API_URL || "";
+const BASE_URL = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
 
 /**
  * Upload an image file to the backend.

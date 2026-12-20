@@ -87,20 +87,53 @@ class Settings(BaseSettings):
     changeformer_output_dir: str = "data/outputs"
 
     @property
+    def is_vercel(self) -> bool:
+        """True when running inside a Vercel Serverless Function."""
+        return bool(os.environ.get("VERCEL") or os.environ.get("VERCEL_ENV"))
+
+    @property
+    def cors_origins(self) -> list[str]:
+        """Allowed CORS origins from FRONTEND_ORIGIN (comma-separated), Vercel URLs, and localhost."""
+        origins: list[str] = []
+        for raw in self.frontend_origin.split(","):
+            origin = raw.strip().rstrip("/")
+            if origin and origin not in origins:
+                origins.append(origin)
+        for env_key in ("VERCEL_URL", "VERCEL_PROJECT_PRODUCTION_URL"):
+            host = os.environ.get(env_key, "").strip()
+            if host:
+                url = host if host.startswith("http") else f"https://{host}"
+                if url not in origins:
+                    origins.append(url)
+        for dev_origin in ("http://localhost:5173", "http://localhost:3000"):
+            if dev_origin not in origins:
+                origins.append(dev_origin)
+        return origins
+
+    @property
     def changeformer_output_path(self) -> Path:
-        """Absolute path to the change-mask output directory."""
-        return (PROJECT_ROOT / self.changeformer_output_dir).resolve()
+        """Absolute path to the change-mask output directory (uses /tmp on Vercel)."""
+        raw = Path(self.changeformer_output_dir)
+        if raw.is_absolute():
+            return raw.resolve()
+        if self.is_vercel:
+            return Path("/tmp/satquery/outputs")
+        return (PROJECT_ROOT / raw).resolve()
 
     @property
     def upload_path(self) -> Path:
-        """Absolute path to the upload directory, always resolvable."""
-        return (PROJECT_ROOT / self.upload_dir).resolve()
+        """Absolute path to the upload directory (uses /tmp on Vercel)."""
+        raw = Path(self.upload_dir)
+        if raw.is_absolute():
+            return raw.resolve()
+        if self.is_vercel:
+            return Path("/tmp/satquery/uploads")
+        return (PROJECT_ROOT / raw).resolve()
 
 
 # Singleton instance — import this from other modules.
 settings = Settings()
 
-# Ensure data directories exist on startup.
+# Ensure writable data directories exist on startup.
 settings.upload_path.mkdir(parents=True, exist_ok=True)
 settings.changeformer_output_path.mkdir(parents=True, exist_ok=True)
-(PROJECT_ROOT / "data" / "outputs").mkdir(parents=True, exist_ok=True)
